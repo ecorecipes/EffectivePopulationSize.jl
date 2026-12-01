@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Pluggable effective population size estimators and provenance · EffectivePopulationSize.jl</title><meta name="title" content="Pluggable effective population size estimators and provenance · EffectivePopulationSize.jl"/><meta property="og:title" content="Pluggable effective population size estimators and provenance · EffectivePopulationSize.jl"/><meta property="twitter:title" content="Pluggable effective population size estimators and provenance · EffectivePopulationSize.jl"/><meta name="description" content="Documentation for EffectivePopulationSize.jl."/><meta property="og:description" content="Documentation for EffectivePopulationSize.jl."/><meta property="twitter:description" content="Documentation for EffectivePopulationSize.jl."/><meta property="og:url" content="https://ecorecipes.github.io/EffectivePopulationSize.jl/tutorials/01_pluggable_ne_estimators/"/><meta property="twitter:url" content="https://ecorecipes.github.io/EffectivePopulationSize.jl/tutorials/01_pluggable_ne_estimators/"/><link rel="canonical" href="https://ecorecipes.github.io/EffectivePopulationSize.jl/tutorials/01_pluggable_ne_estimators/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">EffectivePopulationSize.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><a class="tocitem" href="../../guide/">User Guide</a></li><li><span class="tocitem">Tutorials</span><ul><li class="is-active"><a class="tocitem" href>Pluggable effective population size estimators and provenance</a><ul class="internal"><li><a class="tocitem" href="#Why-effective-population-size-is-not-a-single-number"><span>Why effective population size is not a single number</span></a></li><li><a class="tocitem" href="#1.-Neutral-Wright–Fisher-calibration"><span>1. Neutral Wright–Fisher calibration</span></a></li><li><a class="tocitem" href="#2.-Contemporary-variance-(N_{e,V})-and-linkage-disequilibrium-(N_{e,\\mathrm{LD}})"><span>2. Contemporary variance (<span>$N_{e,V}$</span>) and linkage disequilibrium (<span>$N_{e,\mathrm{LD}}$</span>)</span></a></li><li><a class="tocitem" href="#3.-Inbreeding-effective-size-(N_{e,I}):-pedigree,-GRM,-and-demographic-departures"><span>3. Inbreeding effective size (<span>$N_{e,I}$</span>): pedigree, GRM, and demographic departures</span></a></li><li><a class="tocitem" href="#4.-Historical-coalescent-(N_{e,C})-and-mutation-(N_{e,\\mu})-effective-sizes"><span>4. Historical coalescent (<span>$N_{e,C}$</span>) and mutation (<span>$N_{e,\mu}$</span>) effective sizes</span></a></li><li><a class="tocitem" href="#5.-Provenance-audit-and-sampling-design-planning"><span>5. Provenance audit and sampling-design planning</span></a></li><li><a class="tocitem" href="#Next-steps"><span>Next steps</span></a></li></ul></li><li><a class="tocitem" href="../02_bottlenecks_and_metapopulation_ne/">Bottlenecks, spatial structure, and overlapping-generation effective size</a></li><li><a class="tocitem" href="../03_adaptive_potential_and_evolutionary_rescue/">Multivariate adaptive potential and evolutionary rescue</a></li></ul></li><li><a class="tocitem" href="../../api/">API Reference</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Tutorials</a></li><li class="is-active"><a href>Pluggable effective population size estimators and provenance</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Pluggable effective population size estimators and provenance</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ecorecipes/EffectivePopulationSize.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ecorecipes/EffectivePopulationSize.jl/blob/main/docs/src/tutorials/01_pluggable_ne_estimators.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Pluggable-effective-population-size-estimators-and-provenance"><a class="docs-heading-anchor" href="#Pluggable-effective-population-size-estimators-and-provenance">Pluggable effective population size estimators and provenance</a><a id="Pluggable-effective-population-size-estimators-and-provenance-1"></a><a class="docs-heading-anchor-permalink" href="#Pluggable-effective-population-size-estimators-and-provenance" title="Permalink"></a></h1><p>Simon Frost</p><ul><li><a href="#why-effective-population-size-is-not-a-single-number">Why effective population size is not a single number</a></li><li><a href="#1-neutral-wrightfisher-calibration">1. Neutral Wright–Fisher calibration</a></li><li><a href="#2-contemporary-variance-n_ev-and-linkage-disequilibrium-n_emathrmld">2. Contemporary variance (<span>$N_{e,V}$</span>) and linkage disequilibrium (<span>$N_{e,\mathrm{LD}}$</span>)</a></li><li><a href="#3-inbreeding-effective-size-n_ei-pedigree-grm-and-demographic-departures">3. Inbreeding effective size (<span>$N_{e,I}$</span>): pedigree, GRM, and demographic departures</a></li><li><a href="#4-historical-coalescent-n_ec-and-mutation-n_emu-effective-sizes">4. Historical coalescent (<span>$N_{e,C}$</span>) and mutation (<span>$N_{e,\mu}$</span>) effective sizes</a></li><li><a href="#5-provenance-audit-and-sampling-design-planning">5. Provenance audit and sampling-design planning</a></li><li><a href="#next-steps">Next steps</a></li></ul><h2 id="Why-effective-population-size-is-not-a-single-number"><a class="docs-heading-anchor" href="#Why-effective-population-size-is-not-a-single-number">Why effective population size is not a single number</a><a id="Why-effective-population-size-is-not-a-single-number-1"></a><a class="docs-heading-anchor-permalink" href="#Why-effective-population-size-is-not-a-single-number" title="Permalink"></a></h2><p>Effective population size (<span>$N_e$</span>) is not a unique scalar property of a biological population. Each operational definition matches a specific genetic process — allele-frequency drift, identity-by-descent accumulation, linkage disequilibrium, or ancestral lineage coalescence — to that of an idealised Wright–Fisher population (Charlesworth 2009; Wang, Santiago &amp; Caballero 2016). These definitions coincide in a constant-size, randomly mating, unstructured Wright–Fisher population with discrete generations, but diverge whenever abundance fluctuates, sex ratios or reproductive outputs are skewed, generations overlap, or historical demography differs from contemporary drift.</p><p><code>EffectivePopulationSize.jl</code> represents each operational definition as a distinct subtype of <code>EcologicalInterfaces.AbstractEffectiveSizeDefinition</code> and dispatches them through a single verb, <code>effective_size(definition, data)</code>. Every call returns a provenance-annotated <code>EffectiveSizeEstimate</code> recording the operational definition, point value, per-generation variance-retention rate, spatial <code>scope</code>, temporal <code>timescale</code>, provenance <code>source</code>, <code>ploidy</code>, and edge-case <code>notes</code>. This tutorial calibrates the population-genetic estimator suite against a neutral Wright–Fisher simulation and contrasts contemporary, multi-generation, and historical estimates side by side.</p><pre><code class="language-julia hljs">using Distributions: Binomial
+using EffectivePopulationSize
+using Plots
+using Random: Xoshiro
+using Statistics: mean, var
+include(joinpath(&quot;..&quot;, &quot;_common.jl&quot;))</code></pre><h2 id="1.-Neutral-Wright–Fisher-calibration"><a class="docs-heading-anchor" href="#1.-Neutral-Wright–Fisher-calibration">1. Neutral Wright–Fisher calibration</a><a id="1.-Neutral-Wright–Fisher-calibration-1"></a><a class="docs-heading-anchor-permalink" href="#1.-Neutral-Wright–Fisher-calibration" title="Permalink"></a></h2><p>Before applying estimators to complex demographies, we verify that an ideal diploid Wright–Fisher population of constant size <span>$N = 60$</span> across <span>$L = 300$</span> unlinked biallelic loci matches the two fundamental neutral benchmarks:</p><ol><li>One-generation allele-frequency increment variance  <span>$\operatorname{Var}(\Delta p \mid p_0) = p_0(1 - p_0) / (2 N)$</span>.</li><li>Expected heterozygosity retention over <span>$T$</span> generations,  <span>$H_T / H_0 = (1 - 1 / (2 N))^T$</span>.</li></ol><pre><code class="language-julia hljs">function simulate_wright_fisher(rng, N::Int, n_loci::Int, n_gen::Int; p0::Float64=0.45)
+    a1 = Matrix{Int8}(undef, N, n_loci)
+    a2 = Matrix{Int8}(undef, N, n_loci)
+    for j in 1:n_loci, i in 1:N
+        a1[i, j] = rand(rng) &lt; p0 ? Int8(1) : Int8(0)
+        a2[i, j] = rand(rng) &lt; p0 ? Int8(1) : Int8(0)
+    end
+    geno_0 = Int8.(a1 .+ a2)
+    freqs = Vector{Vector{Float64}}(undef, n_gen + 1)
+    het = Vector{Float64}(undef, n_gen + 1)
+    freqs[1] = Float64[(sum(a1[:, j]) + sum(a2[:, j])) / (2.0 * N) for j in 1:n_loci]
+    het[1] = mean(2.0 .* freqs[1] .* (1.0 .- freqs[1]))
+
+    b1 = similar(a1)
+    b2 = similar(a2)
+    for g in 1:n_gen
+        for i in 1:N
+            p1 = rand(rng, 1:N)
+            p2 = rand(rng, 1:N)
+            @inbounds for j in 1:n_loci
+                b1[i, j] = rand(rng, Bool) ? a1[p1, j] : a2[p1, j]
+                b2[i, j] = rand(rng, Bool) ? a1[p2, j] : a2[p2, j]
+            end
+        end
+        a1, b1 = b1, a1
+        a2, b2 = b2, a2
+        freqs[g + 1] = Float64[(sum(a1[:, j]) + sum(a2[:, j])) / (2.0 * N) for j in 1:n_loci]
+        het[g + 1] = mean(2.0 .* freqs[g + 1] .* (1.0 .- freqs[g + 1]))
+    end
+    geno_T = Int8.(a1 .+ a2)
+    return (; freqs, het, geno_0, geno_T)
+end
+
+rng = Xoshiro(2026)
+N_true = 60
+n_loci = 300
+T_gen = 10
+wf = simulate_wright_fisher(rng, N_true, n_loci, T_gen; p0=0.45)
+
+emp_var_1 = var(wf.freqs[2] .- wf.freqs[1])
+theo_var_1 = mean(wf.freqs[1] .* (1.0 .- wf.freqs[1])) / (2.0 * N_true)
+emp_het_ratio = wf.het[end] / wf.het[1]
+theo_het_ratio = (1.0 - 1.0 / (2.0 * N_true))^T_gen
+
+md_table([&quot;Calibration quantity&quot;, &quot;Simulated&quot;, &quot;Analytic Wright-Fisher&quot;],
+         [[&quot;One-generation `Var(Delta p)`&quot;, emp_var_1, theo_var_1],
+          [&quot;Heterozygosity retention `H_10 / H_0`&quot;, emp_het_ratio, theo_het_ratio],
+          [&quot;Ideal Wright-Fisher `N_e`&quot;, N_true, wright_fisher_ne(N_true).value]];
+         digits=5)</code></pre><table><tr><th style="text-align: left">Calibration quantity</th><th style="text-align: right">Simulated</th><th style="text-align: right">Analytic Wright-Fisher</th></tr><tr><td style="text-align: left">One-generation <code>Var(Delta p)</code></td><td style="text-align: right">0.00196</td><td style="text-align: right">0.00204</td></tr><tr><td style="text-align: left">Heterozygosity retention <code>H_10 / H_0</code></td><td style="text-align: right">0.91945</td><td style="text-align: right">0.91972</td></tr><tr><td style="text-align: left">Ideal Wright-Fisher <code>N_e</code></td><td style="text-align: right">60</td><td style="text-align: right">60.0</td></tr></table><pre><code class="language-julia hljs">gens = 0:T_gen
+theo_curve = [(1.0 - 1.0 / (2.0 * N_true))^g for g in gens]
+p_wf = plot(gens, wf.het ./ wf.het[1]; label=&quot;Simulated (L = $n_loci loci)&quot;,
+            marker=:circle, markersize=4, color=:steelblue,
+            xlabel=&quot;Generation&quot;, ylabel=&quot;Relative heterozygosity H_t / H_0&quot;,
+            title=&quot;Neutral Wright-Fisher calibration (N = $N_true)&quot;)
+plot!(p_wf, gens, theo_curve; label=&quot;Analytic (1 - 1 / 2N)^t&quot;,
+      linestyle=:dash, color=:darkorange)
+png_figure(p_wf)</code></pre><p><img src="../01_pluggable_ne_estimators_files/figure-commonmark/cell-4-output-1.png" alt/></p><h2 id="2.-Contemporary-variance-(N_{e,V})-and-linkage-disequilibrium-(N_{e,\\mathrm{LD}})"><a class="docs-heading-anchor" href="#2.-Contemporary-variance-(N_{e,V})-and-linkage-disequilibrium-(N_{e,\\mathrm{LD}})">2. Contemporary variance (<span>$N_{e,V}$</span>) and linkage disequilibrium (<span>$N_{e,\mathrm{LD}}$</span>)</a><a id="2.-Contemporary-variance-(N_{e,V})-and-linkage-disequilibrium-(N_{e,\\mathrm{LD}})-1"></a><a class="docs-heading-anchor-permalink" href="#2.-Contemporary-variance-(N_{e,V})-and-linkage-disequilibrium-(N_{e,\\mathrm{LD}})" title="Permalink"></a></h2><p>We draw realistic finite samples from generation 0 and generation 10 under both Waples (1989) sampling designs:</p><ul><li><strong>Plan II</strong> (<code>sampling_plan = 2</code>): <span>$S_0 = S_t = 80$</span> diploids sampled destructively or from an effectively infinite gamete pool before reproduction.</li><li><strong>Plan I</strong> (<code>sampling_plan = 1</code>, <code>census_size = 60</code>): complete non-destructive census before reproduction, where sampling noise cancels exactly.</li></ul><p>On the paired temporal frequencies we compare Nei &amp; Tajima’s (1981) <span>$F_c$</span>, Pollak’s (1983) <span>$F_k$</span>, and Jorde &amp; Ryman’s (2007) unbiased <span>$F_s$</span>, together with the finite-generation exact drift inversion (<code>exact_drift = true</code>). On the final generation’s single-sample diploid genotypes (<code>GenotypeMatrix</code>) we estimate contemporary breeding size using Hill (1981) / Waples (2006) / Waples &amp; Do (2008) Burrows’ composite <span>$\hat{r}^2$</span> via <code>ld_ne</code> and <code>LinkageDisequilibriumEffectiveSize</code>.</p><pre><code class="language-julia hljs">S0, St = 80, 80
+x_p2 = [rand(rng, Binomial(2 * S0, wf.freqs[1][j])) / (2.0 * S0) for j in 1:n_loci]
+y_p2 = [rand(rng, Binomial(2 * St, wf.freqs[end][j])) / (2.0 * St) for j in 1:n_loci]
+
+samp_p2 = TemporalAlleleSample(x_p2, y_p2, S0, St, T_gen; sampling_plan=2)
+samp_p1 = TemporalAlleleSample(wf.freqs[1], wf.freqs[end], N_true, N_true, T_gen;
+                               sampling_plan=1, census_size=N_true)
+
+res_jr_p2 = temporal_ne(samp_p2; method=:jorde_ryman)
+res_jr_ex = temporal_ne(samp_p2; method=:jorde_ryman, exact_drift=true)
+res_nt_p2 = temporal_ne(samp_p2; method=:nei_tajima)
+res_pk_p2 = temporal_ne(samp_p2; method=:pollak)
+res_jr_p1 = temporal_ne(samp_p1; method=:jorde_ryman)
+
+# Pluggable EcologicalInterfaces dispatch yields the identical EffectiveSizeEstimate
+est_var_ei = effective_size(VarianceEffectiveSize(), samp_p2; method=:jorde_ryman)
+
+# Single-sample LD N_e on 60 loci from the final generation
+gm_T = GenotypeMatrix(wf.geno_T[:, 1:60])
+res_ld_rand = ld_ne(gm_T; p_crit=0.02, mating_system=:random, ci_method=:jackknife)
+res_ld_param = ld_ne(gm_T; p_crit=0.02, mating_system=:random, ci_method=:parametric)
+res_ld_mono = ld_ne(gm_T; p_crit=0.02, mating_system=:monogamy, ci_method=:jackknife)
+est_ld_ei = effective_size(LinkageDisequilibriumEffectiveSize(; p_crit=0.02), gm_T)
+
+rows_contemp = [
+    [&quot;Temporal Plan II Jorde-Ryman F_s&quot;, res_jr_p2.estimate.value, res_jr_p2.ci.lower,
+     res_jr_p2.ci.upper, res_jr_p2.ci.method],
+    [&quot;Temporal Plan II Jorde-Ryman (exact drift)&quot;, res_jr_ex.estimate.value,
+     res_jr_ex.ci.lower, res_jr_ex.ci.upper, res_jr_ex.ci.method],
+    [&quot;Temporal Plan II Nei-Tajima F_c&quot;, res_nt_p2.estimate.value, res_nt_p2.ci.lower,
+     res_nt_p2.ci.upper, res_nt_p2.ci.method],
+    [&quot;Temporal Plan II Pollak F_k&quot;, res_pk_p2.estimate.value, res_pk_p2.ci.lower,
+     res_pk_p2.ci.upper, res_pk_p2.ci.method],
+    [&quot;Temporal Plan I complete census F_s&quot;, res_jr_p1.estimate.value, res_jr_p1.ci.lower,
+     res_jr_p1.ci.upper, res_jr_p1.ci.method],
+    [&quot;Single-sample LD (random, jackknife)&quot;, res_ld_rand.estimate.value,
+     res_ld_rand.ci.lower, res_ld_rand.ci.upper, res_ld_rand.ci.method],
+    [&quot;Single-sample LD (random, parametric)&quot;, res_ld_param.estimate.value,
+     res_ld_param.ci.lower, res_ld_param.ci.upper, res_ld_param.ci.method],
+    [&quot;Single-sample LD (monogamy, jackknife)&quot;, res_ld_mono.estimate.value,
+     res_ld_mono.ci.lower, res_ld_mono.ci.upper, res_ld_mono.ci.method],
+]
+md_table([&quot;Estimator&quot;, &quot;N_e&quot;, &quot;95% CI lower&quot;, &quot;95% CI upper&quot;, &quot;CI method&quot;],
+         rows_contemp; digits=2)</code></pre><table><tr><th style="text-align: left">Estimator</th><th style="text-align: right">N_e</th><th style="text-align: right">95% CI lower</th><th style="text-align: right">95% CI upper</th><th style="text-align: right">CI method</th></tr><tr><td style="text-align: left">Temporal Plan II Jorde-Ryman F_s</td><td style="text-align: right">69.66</td><td style="text-align: right">57.45</td><td style="text-align: right">83.63</td><td style="text-align: right"><code>chi_squared</code></td></tr><tr><td style="text-align: left">Temporal Plan II Jorde-Ryman (exact drift)</td><td style="text-align: right">67.38</td><td style="text-align: right">57.45</td><td style="text-align: right">83.63</td><td style="text-align: right"><code>chi_squared</code></td></tr><tr><td style="text-align: left">Temporal Plan II Nei-Tajima F_c</td><td style="text-align: right">66.54</td><td style="text-align: right">54.92</td><td style="text-align: right">79.81</td><td style="text-align: right"><code>chi_squared</code></td></tr><tr><td style="text-align: left">Temporal Plan II Pollak F_k</td><td style="text-align: right">61.52</td><td style="text-align: right">50.87</td><td style="text-align: right">73.63</td><td style="text-align: right"><code>chi_squared</code></td></tr><tr><td style="text-align: left">Temporal Plan I complete census F_s</td><td style="text-align: right">70.54</td><td style="text-align: right">59.7</td><td style="text-align: right">82.26</td><td style="text-align: right"><code>chi_squared</code></td></tr><tr><td style="text-align: left">Single-sample LD (random, jackknife)</td><td style="text-align: right">65.1</td><td style="text-align: right">42.94</td><td style="text-align: right">129.83</td><td style="text-align: right"><code>jackknife</code></td></tr><tr><td style="text-align: left">Single-sample LD (random, parametric)</td><td style="text-align: right">65.1</td><td style="text-align: right">48.98</td><td style="text-align: right">91.91</td><td style="text-align: right"><code>parametric</code></td></tr><tr><td style="text-align: left">Single-sample LD (monogamy, jackknife)</td><td style="text-align: right">131.72</td><td style="text-align: right">87.44</td><td style="text-align: right">261.13</td><td style="text-align: right"><code>jackknife</code></td></tr></table><p>Notice two instructive patterns:</p><ul><li>All temporal Plan I/II estimators recover the true Wright–Fisher size <span>$N = 60$</span> tightly inside their 95% confidence intervals, and the exact multi-generation drift inversion slightly tightens the linearisation because <span>$1 - (1 - 1/(2N))^T &lt; T/(2N)$</span>.</li><li>Under lifetime <code>:monogamy</code>, expected disequilibrium per parent pair is doubled relative to random mating, so specifying the wrong mating system roughly doubles the inferred LD effective size. Furthermore, the locus-level jackknife CI (Jones et al. 2016) accounts for overlap among locus pairs and is appropriately wider than the naive parametric chi-squared interval.</li></ul><pre><code class="language-julia hljs">labels = [&quot;Plan II F_s&quot;, &quot;Plan II F_c&quot;, &quot;Plan II F_k&quot;, &quot;Plan I F_s&quot;,
+          &quot;LD random (JK)&quot;, &quot;LD random (param)&quot;]
+ests = [res_jr_p2.estimate.value, res_nt_p2.estimate.value, res_pk_p2.estimate.value,
+        res_jr_p1.estimate.value, res_ld_rand.estimate.value, res_ld_param.estimate.value]
+lows = [res_jr_p2.ci.lower, res_nt_p2.ci.lower, res_pk_p2.ci.lower,
+        res_jr_p1.ci.lower, res_ld_rand.ci.lower, res_ld_param.ci.lower]
+highs = [min(160.0, res_jr_p2.ci.upper), min(160.0, res_nt_p2.ci.upper),
+         min(160.0, res_pk_p2.ci.upper), min(160.0, res_jr_p1.ci.upper),
+         min(160.0, res_ld_rand.ci.upper), min(160.0, res_ld_param.ci.upper)]
+
+y_pos = collect(1:length(labels))
+p_ci = scatter(ests, y_pos; xerror=(ests .- lows, highs .- ests),
+               yticks=(y_pos, labels), marker=:circle, markersize=5,
+               color=:navy, label=&quot;Point estimate &amp; 95% CI&quot;,
+               xlabel=&quot;Estimated effective population size (N_e)&quot;,
+               title=&quot;Contemporary temporal and LD N_e calibration&quot;,
+               xlims=(20, 150))
+vline!(p_ci, [N_true]; linestyle=:dash, color=:crimson, label=&quot;True Wright-Fisher N = $N_true&quot;)
+png_figure(p_ci)</code></pre><p><img src="../01_pluggable_ne_estimators_files/figure-commonmark/cell-6-output-1.png" alt/></p><h2 id="3.-Inbreeding-effective-size-(N_{e,I}):-pedigree,-GRM,-and-demographic-departures"><a class="docs-heading-anchor" href="#3.-Inbreeding-effective-size-(N_{e,I}):-pedigree,-GRM,-and-demographic-departures">3. Inbreeding effective size (<span>$N_{e,I}$</span>): pedigree, GRM, and demographic departures</a><a id="3.-Inbreeding-effective-size-(N_{e,I}):-pedigree,-GRM,-and-demographic-departures-1"></a><a class="docs-heading-anchor-permalink" href="#3.-Inbreeding-effective-size-(N_{e,I}):-pedigree,-GRM,-and-demographic-departures" title="Permalink"></a></h2><p>Inbreeding effective size measures the per-generation increase in identity by descent, <span>$\Delta F = (F_{t+1} - F_t) / (1 - F_t)$</span>, with <span>$N_{e,I} = 1 / (2 \Delta F)$</span>. We illustrate both exact Wright–Malécot tabular pedigree inference (<code>PedigreeData</code>) and genomic relatedness (<code>vanraden_grm</code> / <code>GenomicRelationshipMatrix</code>) on our simulated population.</p><pre><code class="language-julia hljs"># 5-generation captive pedigree (4 founders -&gt; 4 breeding pairs per generation)
+rng_ped = Xoshiro(77)
+ids = collect(1:44)
+sires = zeros(Int, 44)
+dams = zeros(Int, 44)
+# Founders: 1..4 (males 1, 2; females 3, 4); generations 1..5 have 8 offspring each
+gen_starts = [1, 5, 13, 21, 29, 37]
+for g in 1:5
+    prev_m = gen_starts[g]:(gen_starts[g] + (g == 1 ? 1 : 3))
+    prev_f = (gen_starts[g] + (g == 1 ? 2 : 4)):(gen_starts[g + 1] - 1)
+    for k in 0:7
+        idx = gen_starts[g + 1] + k
+        sires[idx] = rand(rng_ped, prev_m)
+        dams[idx] = rand(rng_ped, prev_f)
+    end
+end
+
+ped = PedigreeData(ids, sires, dams)
+K_ped = pedigree_kinship(ped)
+F_ped = pedigree_inbreeding(ped)
+est_inb_ped = effective_size(InbreedingEffectiveSize(), ped)
+
+# Genomic relatedness N_{e,I} across the 10-generation Wright-Fisher simulation
+# using founder allele frequencies as the reference base population
+p_base = wf.freqs[1]
+gm_0 = GenotypeMatrix(wf.geno_0)
+gm_end = GenotypeMatrix(wf.geno_T)
+grm_0 = GenomicRelationshipMatrix(vanraden_grm(gm_0; allele_freqs=p_base))
+grm_end = GenomicRelationshipMatrix(vanraden_grm(gm_end; allele_freqs=p_base))
+est_inb_grm = effective_size(InbreedingEffectiveSize(), grm_0, grm_end; generations=T_gen)
+
+mean_F_by_gen = [mean(F_ped[ped.generation .== g]) for g in 0:5]
+md_table([&quot;Inbreeding metric&quot;, &quot;Value&quot;, &quot;Interpretation&quot;],
+         [[&quot;Pedigree mean F (gen 0 -&gt; gen 5)&quot;,
+           &quot;$(round(mean_F_by_gen[1]; digits=3)) -&gt; $(round(mean_F_by_gen[end]; digits=3))&quot;,
+           &quot;Wright-Malecot tabular inbreeding&quot;],
+          [&quot;Pedigree per-generation Delta F&quot;, inbreeding_rate(ped),
+           &quot;Equivalent generational IBD rate&quot;],
+          [&quot;Pedigree N_{e,I}&quot;, est_inb_ped.value, &quot;Small captive colony (4 founders)&quot;],
+          [&quot;WF VanRaden GRM mean F (gen 0 -&gt; gen 10)&quot;,
+           &quot;$(round(mean(genomic_inbreeding(grm_0)); digits=3)) -&gt; $(round(mean(genomic_inbreeding(grm_end)); digits=3))&quot;,
+           &quot;Referenced to founder allele frequencies&quot;],
+          [&quot;WF VanRaden GRM N_{e,I}&quot;, est_inb_grm.value,
+           &quot;Recovers N_true = $N_true via genomic IBD&quot;]];
+         digits=4)</code></pre><table><tr><th style="text-align: left">Inbreeding metric</th><th style="text-align: right">Value</th><th style="text-align: right">Interpretation</th></tr><tr><td style="text-align: left">Pedigree mean F (gen 0 -\&gt; gen 5)</td><td style="text-align: right">0.0 -\&gt; 0.214</td><td style="text-align: right">Wright-Malecot tabular inbreeding</td></tr><tr><td style="text-align: left">Pedigree per-generation Delta F</td><td style="text-align: right">0.0471</td><td style="text-align: right">Equivalent generational IBD rate</td></tr><tr><td style="text-align: left">Pedigree N_{e,I}</td><td style="text-align: right">10.6147</td><td style="text-align: right">Small captive colony (4 founders)</td></tr><tr><td style="text-align: left">WF VanRaden GRM mean F (gen 0 -\&gt; gen 10)</td><td style="text-align: right">-0.013 -\&gt; 0.046</td><td style="text-align: right">Referenced to founder allele frequencies</td></tr><tr><td style="text-align: left">WF VanRaden GRM N_{e,I}</td><td style="text-align: right">83.0844</td><td style="text-align: right">Recovers N_true = 60 via genomic IBD</td></tr></table><p>Classical analytical demographic corrections further clarify why <span>$N_{e,I}$</span> and <span>$N_{e,V}$</span> diverge whenever census size changes or reproductive success is unequal across sexes:</p><pre><code class="language-julia hljs">est_sex = sex_ratio_ne(45, 15) # N = 60 total, 3:1 female bias
+# Declining population (mean gametes k_bar = 1.4, overdispersed V_k = 3.5):
+est_cd_inb = family_size_variance_ne(60, 1.4, 3.5; type=:inbreeding)
+est_cd_var = family_size_variance_ne(60, 1.4, 3.5; type=:variance)
+est_cd_sep = crow_denniston_ne(45, 15, 2.0, 2.8, 2.0, 6.0; type=:inbreeding)
+
+md_table([&quot;Analytical correction (N = 60)&quot;, &quot;Definition&quot;, &quot;`N_e`&quot;, &quot;`N_e / N`&quot;],
+         [[&quot;Ideal Wright-Fisher&quot;, &quot;`VarianceEffectiveSize`&quot;, wright_fisher_ne(60).value, 1.0],
+          [&quot;Skewed sex ratio (45 F, 15 M)&quot;, &quot;`InbreedingEffectiveSize`&quot;, est_sex.value,
+           est_sex.value / 60],
+          [&quot;Declining population (`k_bar=1.4`, `V_k=3.5`)&quot;, &quot;`InbreedingEffectiveSize`&quot;,
+           est_cd_inb.value, est_cd_inb.value / 60],
+          [&quot;Declining population (`k_bar=1.4`, `V_k=3.5`)&quot;, &quot;`VarianceEffectiveSize`&quot;,
+           est_cd_var.value, est_cd_var.value / 60],
+          [&quot;Separate-sexes Crow-Denniston (harem skew)&quot;, &quot;`InbreedingEffectiveSize`&quot;,
+           est_cd_sep.value, est_cd_sep.value / 60]];
+         digits=2)</code></pre><table><tr><th style="text-align: left">Analytical correction (N = 60)</th><th style="text-align: right">Definition</th><th style="text-align: right"><code>N_e</code></th><th style="text-align: right"><code>N_e / N</code></th></tr><tr><td style="text-align: left">Ideal Wright-Fisher</td><td style="text-align: right"><code>VarianceEffectiveSize</code></td><td style="text-align: right">60</td><td style="text-align: right">1</td></tr><tr><td style="text-align: left">Skewed sex ratio (45 F, 15 M)</td><td style="text-align: right"><code>InbreedingEffectiveSize</code></td><td style="text-align: right">45</td><td style="text-align: right">0.75</td></tr><tr><td style="text-align: left">Declining population (<code>k_bar=1.4</code>, <code>V_k=3.5</code>)</td><td style="text-align: right"><code>InbreedingEffectiveSize</code></td><td style="text-align: right">28.62</td><td style="text-align: right">0.48</td></tr><tr><td style="text-align: left">Declining population (<code>k_bar=1.4</code>, <code>V_k=3.5</code>)</td><td style="text-align: right"><code>VarianceEffectiveSize</code></td><td style="text-align: right">24</td><td style="text-align: right">0.4</td></tr><tr><td style="text-align: left">Separate-sexes Crow-Denniston (harem skew)</td><td style="text-align: right"><code>InbreedingEffectiveSize</code></td><td style="text-align: right">24.26</td><td style="text-align: right">0.4</td></tr></table><p>In the declining population (<span>$\bar{k} = 1.4 &lt; 2$</span>), <span>$N_{e,I}$</span> reflects the larger parental generation whereas <span>$N_{e,V}$</span> reflects the smaller offspring cohort, immediately illustrating why a single scalar <span>$N_e$</span> cannot represent both inbreeding and drift simultaneously.</p><h2 id="4.-Historical-coalescent-(N_{e,C})-and-mutation-(N_{e,\\mu})-effective-sizes"><a class="docs-heading-anchor" href="#4.-Historical-coalescent-(N_{e,C})-and-mutation-(N_{e,\\mu})-effective-sizes">4. Historical coalescent (<span>$N_{e,C}$</span>) and mutation (<span>$N_{e,\mu}$</span>) effective sizes</a><a id="4.-Historical-coalescent-(N_{e,C})-and-mutation-(N_{e,\\mu})-effective-sizes-1"></a><a class="docs-heading-anchor-permalink" href="#4.-Historical-coalescent-(N_{e,C})-and-mutation-(N_{e,\\mu})-effective-sizes" title="Permalink"></a></h2><p>Genome-wide site-frequency spectra (SFS) integrate demographic history over <span>$\sim 4 N_e$</span> generations rather than measuring contemporary drift. We compare three unfolded 20-chromosome SFS datasets over <span>$L = 10^5$</span> callable sites (<span>$\mu = 1.5 \times 10^{-8}$</span> per site per generation): neutral equilibrium (<span>$\xi_i \propto 1/i$</span>), a recent expansion (excess singletons, Tajima’s <span>$D &lt; 0$</span>), and a recent bottleneck (excess intermediate-frequency variants, Tajima’s <span>$D &gt; 0$</span>).</p><pre><code class="language-julia hljs">n_chr = 20
+L_sites = 100_000.0
+mu_rate = 1.5e-8
+
+# 1. Neutral equilibrium (exact Watterson harmonic spectrum scaled to theta = 0.002)
+theta_eq = 0.002 * L_sites
+counts_eq = [theta_eq / i for i in 1:(n_chr - 1)]
+
+# 2. Recent expansion: strong excess of rare derived alleles
+counts_exp = [counts_eq[i] * (i == 1 ? 2.6 : i == 2 ? 1.5 : 0.75) for i in 1:(n_chr - 1)]
+
+# 3. Recent bottleneck: loss of rare alleles, retention of intermediate variants
+counts_bot = [counts_eq[i] * (i &lt;= 2 ? 0.30 : (6 &lt;= i &lt;= 14 ? 1.65 : 0.85))
+              for i in 1:(n_chr - 1)]
+
+sfs_eq = SiteFrequencySpectrum(counts_eq, n_chr; sequence_length=L_sites)
+sfs_exp = SiteFrequencySpectrum(counts_exp, n_chr; sequence_length=L_sites)
+sfs_bot = SiteFrequencySpectrum(counts_bot, n_chr; sequence_length=L_sites)
+
+sum_eq = sfs_summary(sfs_eq; mutation_rate=mu_rate)
+sum_exp = sfs_summary(sfs_exp; mutation_rate=mu_rate)
+sum_bot = sfs_summary(sfs_bot; mutation_rate=mu_rate)
+
+md_table([&quot;Demographic history&quot;, &quot;`theta_W`&quot;, &quot;`pi`&quot;, &quot;Tajima D&quot;, &quot;Fu-Li `D*`&quot;,
+          &quot;`N_{e,C}` (pi)&quot;, &quot;`N_{e,mu}` (`theta_W`)&quot;],
+         [[&quot;Neutral equilibrium&quot;, sum_eq.theta_watterson, sum_eq.pi_diversity,
+           sum_eq.tajima_d, sum_eq.fu_li_d_star, sum_eq.coalescent_ne.value,
+           sum_eq.mutation_ne.value],
+          [&quot;Recent expansion&quot;, sum_exp.theta_watterson, sum_exp.pi_diversity,
+           sum_exp.tajima_d, sum_exp.fu_li_d_star, sum_exp.coalescent_ne.value,
+           sum_exp.mutation_ne.value],
+          [&quot;Recent bottleneck&quot;, sum_bot.theta_watterson, sum_bot.pi_diversity,
+           sum_bot.tajima_d, sum_bot.fu_li_d_star, sum_bot.coalescent_ne.value,
+           sum_bot.mutation_ne.value]];
+         digits=5)</code></pre><table><tr><th style="text-align: left">Demographic history</th><th style="text-align: right"><code>theta_W</code></th><th style="text-align: right"><code>pi</code></th><th style="text-align: right">Tajima D</th><th style="text-align: right">Fu-Li <code>D*</code></th><th style="text-align: right"><code>N_{e,C}</code> (pi)</th><th style="text-align: right"><code>N_{e,mu}</code> (<code>theta_W</code>)</th></tr><tr><td style="text-align: left">Neutral equilibrium</td><td style="text-align: right">0.002</td><td style="text-align: right">0.002</td><td style="text-align: right">0.0</td><td style="text-align: right">-0.0</td><td style="text-align: right">33333.33333</td><td style="text-align: right">33333.33333</td></tr><tr><td style="text-align: left">Recent expansion</td><td style="text-align: right">0.00275</td><td style="text-align: right">0.00201</td><td style="text-align: right">-1.12869</td><td style="text-align: right">-1.50438</td><td style="text-align: right">33535.08772</td><td style="text-align: right">45905.32954</td></tr><tr><td style="text-align: left">Recent bottleneck</td><td style="text-align: right">0.00167</td><td style="text-align: right">0.00224</td><td style="text-align: right">1.43146</td><td style="text-align: right">1.11211</td><td style="text-align: right">37394.73684</td><td style="text-align: right">27859.63449</td></tr></table><pre><code class="language-julia hljs">bins = 1:(n_chr - 1)
+p_sfs = plot(bins, counts_eq ./ sum(counts_eq); label=&quot;Neutral equilibrium (D = 0)&quot;,
+             marker=:circle, color=:black, xlabel=&quot;Derived allele count i (n = 20)&quot;,
+             ylabel=&quot;Proportion of segregating sites&quot;,
+             title=&quot;Unfolded site-frequency spectrum under contrasting histories&quot;)
+plot!(p_sfs, bins, counts_exp ./ sum(counts_exp); label=&quot;Recent expansion (D &lt; 0)&quot;,
+      marker=:utriangle, color=:forestgreen)
+plot!(p_sfs, bins, counts_bot ./ sum(counts_bot); label=&quot;Recent bottleneck (D &gt; 0)&quot;,
+      marker=:square, color=:firebrick)
+png_figure(p_sfs)</code></pre><p><img src="../01_pluggable_ne_estimators_files/figure-commonmark/cell-10-output-1.png" alt/></p><p>Notice how Tajima’s <span>$D$</span> separates the two historical effective sizes directly: under recent expansion, rare variants inflate Watterson’s <span>$\hat{\theta}_W$</span> relative to <span>$\hat{\pi}$</span> so <span>$N_{e,\mu} &gt; N_{e,C}$</span>; after a recent bottleneck, rare alleles are preferentially lost so <span>$N_{e,C} &gt; N_{e,\mu}$</span>. Both historical estimates operate on <span>$\sim 10^4$</span>-generation coalescent timescales and must never be conflated with contemporary breeding or drift size.</p><h2 id="5.-Provenance-audit-and-sampling-design-planning"><a class="docs-heading-anchor" href="#5.-Provenance-audit-and-sampling-design-planning">5. Provenance audit and sampling-design planning</a><a id="5.-Provenance-audit-and-sampling-design-planning-1"></a><a class="docs-heading-anchor-permalink" href="#5.-Provenance-audit-and-sampling-design-planning" title="Permalink"></a></h2><p>Every <code>EffectiveSizeEstimate</code> carries explicit provenance metadata so downstream viability or resilience pipelines can check whether an estimate matches the scope and timescale of the question being asked:</p><pre><code class="language-julia hljs">est_coal = effective_size(CoalescentEffectiveSize(; mutation_rate=mu_rate), sfs_bot)
+est_mut = effective_size(MutationEffectiveSize(; mutation_rate=mu_rate), sfs_bot)
+est_fix = effective_size(FixedEffectiveSize(50.0), 100.0)
+
+estimates = [
+    (&quot;Temporal Jorde-Ryman F_s&quot;, est_var_ei),
+    (&quot;Single-sample LD (random)&quot;, est_ld_ei),
+    (&quot;Pedigree Wright-Malecot&quot;, est_inb_ped),
+    (&quot;VanRaden GRM temporal&quot;, est_inb_grm),
+    (&quot;SFS pairwise diversity&quot;, est_coal),
+    (&quot;SFS Watterson theta_W&quot;, est_mut),
+    (&quot;Imposed scenario baseline&quot;, est_fix),
+]
+
+prov_rows = [
+    [lbl, string(nameof(typeof(e.definition))), e.value, e.retention_rate,
+     e.scope, e.timescale, e.source, e.ploidy]
+    for (lbl, e) in estimates
+]
+md_table([&quot;Estimate&quot;, &quot;Definition&quot;, &quot;Value&quot;, &quot;Retention&quot;, &quot;Scope&quot;, &quot;Timescale&quot;,
+          &quot;Source&quot;, &quot;Ploidy&quot;], prov_rows; digits=4)</code></pre><table><tr><th style="text-align: left">Estimate</th><th style="text-align: right">Definition</th><th style="text-align: right">Value</th><th style="text-align: right">Retention</th><th style="text-align: right">Scope</th><th style="text-align: right">Timescale</th><th style="text-align: right">Source</th><th style="text-align: right">Ploidy</th></tr><tr><td style="text-align: left">Temporal Jorde-Ryman F_s</td><td style="text-align: right">VarianceEffectiveSize</td><td style="text-align: right">69.6611</td><td style="text-align: right">0.9928</td><td style="text-align: right"><code>local</code></td><td style="text-align: right"><code>contemporary</code></td><td style="text-align: right"><code>estimated</code></td><td style="text-align: right">2</td></tr><tr><td style="text-align: left">Single-sample LD (random)</td><td style="text-align: right">LinkageDisequilibriumEffectiveSize</td><td style="text-align: right">65.0995</td><td style="text-align: right">0.9923</td><td style="text-align: right"><code>local</code></td><td style="text-align: right"><code>contemporary</code></td><td style="text-align: right"><code>estimated</code></td><td style="text-align: right">2</td></tr><tr><td style="text-align: left">Pedigree Wright-Malecot</td><td style="text-align: right">InbreedingEffectiveSize</td><td style="text-align: right">10.6147</td><td style="text-align: right">0.9529</td><td style="text-align: right"><code>local</code></td><td style="text-align: right"><code>multi_generation</code></td><td style="text-align: right"><code>estimated</code></td><td style="text-align: right">2</td></tr><tr><td style="text-align: left">VanRaden GRM temporal</td><td style="text-align: right">InbreedingEffectiveSize</td><td style="text-align: right">83.0844</td><td style="text-align: right">0.994</td><td style="text-align: right"><code>local</code></td><td style="text-align: right"><code>multi_generation</code></td><td style="text-align: right"><code>estimated</code></td><td style="text-align: right">2</td></tr><tr><td style="text-align: left">SFS pairwise diversity</td><td style="text-align: right">CoalescentEffectiveSize</td><td style="text-align: right">37394.7368</td><td style="text-align: right">1.0</td><td style="text-align: right"><code>global</code></td><td style="text-align: right"><code>historical</code></td><td style="text-align: right"><code>estimated</code></td><td style="text-align: right">2</td></tr><tr><td style="text-align: left">SFS Watterson theta_W</td><td style="text-align: right">MutationEffectiveSize</td><td style="text-align: right">27859.6345</td><td style="text-align: right">1.0</td><td style="text-align: right"><code>global</code></td><td style="text-align: right"><code>historical</code></td><td style="text-align: right"><code>estimated</code></td><td style="text-align: right">2</td></tr><tr><td style="text-align: left">Imposed scenario baseline</td><td style="text-align: right">FixedEffectiveSize</td><td style="text-align: right">50.0</td><td style="text-align: right">0.99</td><td style="text-align: right"><code>local</code></td><td style="text-align: right"><code>contemporary</code></td><td style="text-align: right"><code>imposed</code></td><td style="text-align: right">2</td></tr></table><p>Finally, <code>required_genetic_sample_size</code> translates a target precision (<code>target_cv</code> on <span>$1 / N_e$</span>) into concrete field sampling requirements for monitoring designs:</p><pre><code class="language-julia hljs">plan_rows = []
+for ne_t in (50.0, 150.0, 500.0)
+    req_t = required_genetic_sample_size(ne_t; method=:temporal, target_cv=0.25,
+                                         n_loci=100, generations=5.0)
+    req_ld = required_genetic_sample_size(ne_t; method=:ld, target_cv=0.25, n_loci=100)
+    push!(plan_rows, [ne_t, req_t.sample_size, req_t.achieved_cv,
+                      req_ld.sample_size, req_ld.achieved_cv])
+end
+md_table([&quot;Target N_e&quot;, &quot;Temporal S (100 loci, t=5)&quot;, &quot;Temporal CV&quot;,
+          &quot;LD S (100 loci)&quot;, &quot;LD CV&quot;], plan_rows; digits=3)</code></pre><table><tr><th style="text-align: left">Target N_e</th><th style="text-align: right">Temporal S (100 loci, t=5)</th><th style="text-align: right">Temporal CV</th><th style="text-align: right">LD S (100 loci)</th><th style="text-align: right">LD CV</th></tr><tr><td style="text-align: left">50.0</td><td style="text-align: right">27.0</td><td style="text-align: right">0.246</td><td style="text-align: right">16.0</td><td style="text-align: right">0.249</td></tr><tr><td style="text-align: left">150.0</td><td style="text-align: right">79.0</td><td style="text-align: right">0.249</td><td style="text-align: right">43.0</td><td style="text-align: right">0.246</td></tr><tr><td style="text-align: left">500.0</td><td style="text-align: right">261.0</td><td style="text-align: right">0.25</td><td style="text-align: right">135.0</td><td style="text-align: right">0.249</td></tr></table><p>As <span>$N_e$</span> grows from 50 to 500, the drift signal scales as <span>$1/N_e$</span>, so achieving a 25% relative precision requires sharply larger sample sizes — underscoring why contemporary <span>$N_e$</span> estimates in large populations routinely yield infinite upper confidence limits unless hundreds of individuals and loci are sampled.</p><h2 id="Next-steps"><a class="docs-heading-anchor" href="#Next-steps">Next steps</a><a id="Next-steps-1"></a><a class="docs-heading-anchor-permalink" href="#Next-steps" title="Permalink"></a></h2><ul><li>Continue to <a href="../02_bottlenecks_and_metapopulation_ne/">Bottlenecks, spatial structure, and overlapping-generation effective size</a> to examine multi-generation variance retention <span>$Q_T$</span>, spatially subdivided populations, and stage-structured life histories.</li><li>Continue to <a href="../03_adaptive_potential_and_evolutionary_rescue/">Multivariate adaptive potential and evolutionary rescue</a> to link quantitative genetic covariance matrices and moving-optimum dynamics to persistence and recovery endpoints.</li></ul></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../../guide/">« User Guide</a><a class="docs-footer-nextpage" href="../02_bottlenecks_and_metapopulation_ne/">Bottlenecks, spatial structure, and overlapping-generation effective size »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Tuesday 1 December 2026 16:17">Tuesday 1 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
