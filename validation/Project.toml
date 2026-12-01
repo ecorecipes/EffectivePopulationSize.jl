@@ -15,7 +15,7 @@ MatrixProjectionModels = {rev = "main", url = "https://github.com/ecorecipes/Mat
 [compat]
 EcologicalInterfaces = "0.1.1"
 EffectivePopulationSize = "0.1"
-JSON = "1"
+JSON = "0.21, 1"
 LinearAlgebra = "1"
 MatrixProjectionModels = "0.2"
 Statistics = "1"
