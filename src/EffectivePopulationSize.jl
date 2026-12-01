@@ -9,8 +9,9 @@ Provides:
   [`effective_size`](@ref), [`evaluate_resilience`](@ref), [`adaptive_variance`](@ref),
   [`cumulative_effective_size`](@ref), [`EffectiveSizeEstimate`](@ref),
   [`ResilienceEstimate`](@ref), and standard definitions, adding
-  [`LinkageDisequilibriumEffectiveSize`](@ref), [`DemographicEffectiveSize`](@ref), and
-  [`FixedEffectiveSize`](@ref).
+  [`LinkageDisequilibriumEffectiveSize`](@ref), [`DemographicEffectiveSize`](@ref),
+  [`FixedEffectiveSize`](@ref), [`RymanLaikreEffectiveSize`](@ref), and
+  [`HaplodiploidEffectiveSize`](@ref).
 - **Population-genetic estimators**: temporal allele-frequency variance ``N_{e,V}``
   (Nei & Tajima 1981; Pollak 1983; Waples 1989 Plan I/II; Jorde & Ryman 2007 ``F_s``),
   single-sample linkage disequilibrium ``N_e`` (Hill 1981; Waples 2006; Waples & Do 2008),
@@ -79,7 +80,7 @@ export EffectiveSizeError, EffectiveSizeDomainError, MissingEffectiveSizeExtensi
 
 # Additional pluggable definitions
 export LinkageDisequilibriumEffectiveSize, DemographicEffectiveSize, FixedEffectiveSize,
-       effective_size_from_estimate
+       RymanLaikreEffectiveSize, HaplodiploidEffectiveSize, effective_size_from_estimate
 
 # Population-genetic estimators
 export NeConfidenceInterval, ne_ci
@@ -88,14 +89,15 @@ export GenotypeMatrix, LDNeResult, ld_ne
 export PedigreeData, PedigreeInbreedingResult, InbreedingSeries, GenomicRelationshipMatrix,
        pedigree_kinship, pedigree_inbreeding, inbreeding_rate, vanraden_grm,
        genomic_inbreeding, rohs_inbreeding
-export wright_fisher_ne, sex_ratio_ne, family_size_variance_ne, crow_denniston_ne
+export wright_fisher_ne, sex_ratio_ne, family_size_variance_ne, crow_denniston_ne,
+       ryman_laikre_ne, ryman_laikre_neutral_fraction, haplodiploid_ne
 export SiteFrequencySpectrum, SFSResult, watterson_theta, nucleotide_diversity, tajima_d,
        fu_li_diagnostics, sfs_summary, required_genetic_sample_size
 
 # Temporal bottlenecks & spatial / metapopulation structure
 export BottleneckAnalysisResult, bottleneck_ne, bottleneck_calendar_retention
 export StructuredPopulationSpec, StructuredPopulationNeResult, ibd_transition_matrix,
-       eigenvalue_ne, metapopulation_ne
+       eigenvalue_ne, metapopulation_ne, gp_transfer_accuracy
 
 # Quantitative genetics & adaptive potential
 export GeneticCovarianceSpec, AdaptivePotentialSummary, lande_response, evolvability,

@@ -458,3 +458,40 @@ function EcologicalInterfaces.effective_size(::VarianceEffectiveSize,
     end
     return metapopulation_ne(spec).variance_ne
 end
+
+"""
+    gp_transfer_accuracy(r_within::Real, fst::Real; decay_rate=2.5) -> Float64
+    gp_transfer_accuracy(r_within::Real, res::StructuredPopulationNeResult;
+                         decay_rate=2.5) -> Float64
+    gp_transfer_accuracy(r_within::Real, spec::StructuredPopulationSpec;
+                         decay_rate=2.5) -> Float64
+
+Predict cross-population genomic prediction (GP) transfer accuracy from within-population
+prediction accuracy `r_within ∈ [0, 1]` and genetic differentiation `fst ∈ [0, 1]` under
+exponential LD-phase decay:
+
+```math
+r_{\\text{transfer}} = r_{\\text{within}} \\exp(-k \\cdot F_{ST}),
+```
+
+where `decay_rate` (``k \\ge 0``, default `2.5`) governs how rapidly marker–QTL linkage
+phase erodes with population divergence. Dispatches directly on a
+[`StructuredPopulationNeResult`](@ref) (using `res.fst`) or a
+[`StructuredPopulationSpec`](@ref) (computing `metapopulation_ne(spec).fst`).
+"""
+function gp_transfer_accuracy(r_within::Real, fst::Real; decay_rate::Real=2.5)
+    r = _check_probability(r_within, :r_within)
+    f = _check_probability(fst, :fst)
+    k = _check_nonnegative(decay_rate, :decay_rate)
+    return r * exp(-k * f)
+end
+
+function gp_transfer_accuracy(r_within::Real, res::StructuredPopulationNeResult;
+                              decay_rate::Real=2.5)
+    return gp_transfer_accuracy(r_within, res.fst; decay_rate)
+end
+
+function gp_transfer_accuracy(r_within::Real, spec::StructuredPopulationSpec;
+                              decay_rate::Real=2.5)
+    return gp_transfer_accuracy(r_within, metapopulation_ne(spec).fst; decay_rate)
+end

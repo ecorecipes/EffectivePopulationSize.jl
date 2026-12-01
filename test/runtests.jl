@@ -292,6 +292,68 @@ end
         est_cd = crow_denniston_ne(80, 20, 2.0, 2.0 * (1 - 1 / 80), 2.0, 2.0 * (1 - 1 / 20);
                                    type=:inbreeding)
         @test est_cd.value ≈ sex_ratio_ne(80, 20).value atol = 1e-10
+
+        # Ryman-Laikre supportive breeding N_e & neutral stocking fraction
+        nc_rl, nw_rl = 20.0, 100.0
+        x_star = ryman_laikre_neutral_fraction(nc_rl, nw_rl)
+        @test x_star ≈ 2.0 * nc_rl / (nc_rl + nw_rl) atol = 1e-12
+        @test ryman_laikre_ne(0.0, nc_rl, nw_rl).value ≈ nw_rl atol = 1e-12
+        @test ryman_laikre_ne(1.0, nc_rl, nw_rl).value ≈ nc_rl atol = 1e-12
+        @test ryman_laikre_ne(x_star, nc_rl, nw_rl).value ≈ nw_rl atol = 1e-10
+        x_opt = nc_rl / (nc_rl + nw_rl)
+        @test ryman_laikre_ne(x_opt, nc_rl, nw_rl).value ≈ nc_rl + nw_rl atol = 1e-10
+        @test ryman_laikre_ne(0.5 * x_star, nc_rl, nw_rl).value > nw_rl
+        @test ryman_laikre_ne(0.8, nc_rl, nw_rl).value < nw_rl
+        @test ryman_laikre_neutral_fraction(200.0, 100.0) == 1.0
+        @test ryman_laikre_neutral_fraction(100.0, 100.0) == 1.0
+
+        def_rl_dyn = RymanLaikreEffectiveSize(; stocking_fraction=0.5, ne_captive=20.0,
+                                              wild_ne_ratio=0.2)
+        @test def_rl_dyn isa AbstractEffectiveSizeDefinition
+        @test def_rl_dyn.ne_wild === nothing
+        est_rl_dyn = effective_size(def_rl_dyn, 500.0)
+        @test est_rl_dyn.value ≈ ryman_laikre_ne(0.5, 20.0, 100.0).value atol = 1e-12
+        @test effective_size(def_rl_dyn, 0.0).value == 0.0
+        def_rl_fix = RymanLaikreEffectiveSize(0.5, 20.0, 100.0)
+        @test effective_size(def_rl_fix, 10.0).value ≈ est_rl_dyn.value atol = 1e-12
+        @test_throws EffectiveSizeDomainError RymanLaikreEffectiveSize(;
+                                                                       stocking_fraction=1.2,
+                                                                       ne_captive=20.0)
+        @test_throws EffectiveSizeDomainError RymanLaikreEffectiveSize(;
+                                                                       stocking_fraction=0.5,
+                                                                       ne_captive=0.0)
+        @test_throws EffectiveSizeDomainError ryman_laikre_ne(-0.1, 20.0, 100.0)
+        @test_throws EffectiveSizeDomainError ryman_laikre_neutral_fraction(0.0, 100.0)
+
+        # Haplodiploid N_e (Wright 1933 / Zayed & Packer 2005)
+        N_hd = 200.0
+        est_hd_eq = haplodiploid_ne(N_hd / 2.0, N_hd / 2.0)
+        @test est_hd_eq.value == 0.75 * N_hd
+        @test est_hd_eq.value < N_hd
+        @test est_hd_eq.ploidy == 2
+        @test est_hd_eq.retention_rate ≈ 1.0 - 1.0 / (2.0 * est_hd_eq.value) atol = 1e-12
+        # Male bottlenecks reduce haplodiploid N_e more strongly than equal female bottlenecks
+        @test haplodiploid_ne(80.0, 20.0).value ≈ 40.0 atol = 1e-12
+        @test haplodiploid_ne(20.0, 80.0).value ≈ 60.0 atol = 1e-12
+        @test haplodiploid_ne(80.0, 20.0).value < haplodiploid_ne(20.0, 80.0).value
+        # Even at the maximizing sex ratio p_f = sqrt(2) - 1, N_e < N
+        pf_opt = sqrt(2.0) - 1.0
+        def_hd_opt = HaplodiploidEffectiveSize(pf_opt)
+        @test effective_size(def_hd_opt, N_hd).value < N_hd
+        @test effective_size(def_hd_opt, N_hd).value > est_hd_eq.value
+
+        def_hd = HaplodiploidEffectiveSize(; female_fraction=0.5)
+        @test def_hd isa AbstractEffectiveSizeDefinition
+        @test effective_size(def_hd, N_hd).value ≈ 0.75 * N_hd atol = 1e-12
+        @test effective_size(def_hd, 80.0, 20.0).value ≈ 40.0 atol = 1e-12
+        @test effective_size(def_hd, 0.0).value == 0.0
+        @test effective_size(def_hd, 50.0, 0.0).value == 0.0
+        @test_throws EffectiveSizeDomainError HaplodiploidEffectiveSize(;
+                                                                        female_fraction=0.0)
+        @test_throws EffectiveSizeDomainError HaplodiploidEffectiveSize(;
+                                                                        female_fraction=1.0)
+        @test_throws EffectiveSizeDomainError effective_size(def_hd, 100.0; ploidy=1)
+        @test_throws EffectiveSizeDomainError haplodiploid_ne(0.0, 50.0)
     end
 
     @testset "Coalescent & Site-Frequency Spectrum (SFS) N_{e,C} and N_{e,mu}" begin
@@ -413,6 +475,25 @@ end
         @test isinf(mp_iso.global_eigenvalue_ne.value)
         @test mp_iso.fst == 1.0
         @test mp_iso.local_eigenvalue_ne.value ≈ 50.0
+
+        # Genomic prediction cross-population transfer accuracy
+        @test gp_transfer_accuracy(0.75, 0.0) == 0.75
+        @test gp_transfer_accuracy(0.75, 0.3; decay_rate=0.0) == 0.75
+        @test gp_transfer_accuracy(0.8, 0.2; decay_rate=2.5) ≈ 0.8 * exp(-0.5) atol = 1e-12
+        @test gp_transfer_accuracy(0.8, 0.4) < gp_transfer_accuracy(0.8, 0.1)
+        @test gp_transfer_accuracy(0.8, 0.2; decay_rate=4.0) <
+              gp_transfer_accuracy(0.8, 0.2; decay_rate=1.0)
+        @test gp_transfer_accuracy(0.8, mp1) == 0.8
+        @test gp_transfer_accuracy(0.8, sp1) == 0.8
+        @test gp_transfer_accuracy(0.8, mp_isl) ≈ gp_transfer_accuracy(0.8, mp_isl.fst) atol = 1e-12
+        @test gp_transfer_accuracy(0.8, sp_isl) ≈ gp_transfer_accuracy(0.8, mp_isl.fst) atol = 1e-12
+        @test gp_transfer_accuracy(0.8, mp_iso; decay_rate=2.5) ≈ 0.8 * exp(-2.5) atol = 1e-12
+        @test_throws EffectiveSizeDomainError gp_transfer_accuracy(-0.1, 0.2)
+        @test_throws EffectiveSizeDomainError gp_transfer_accuracy(1.1, 0.2)
+        @test_throws EffectiveSizeDomainError gp_transfer_accuracy(0.7, -0.01)
+        @test_throws EffectiveSizeDomainError gp_transfer_accuracy(0.7, 1.01)
+        @test_throws EffectiveSizeDomainError gp_transfer_accuracy(0.7, 0.2;
+                                                                   decay_rate=-0.5)
     end
 
     @testset "Quantitative genetics, Hansen-Houle evolvability & directional N_{e,adapt}(E)" begin
@@ -469,7 +550,7 @@ end
         @test additive_variance_ne(G_aligned, G_next_scalar).value ≈ 50.0 atol = 1e-10
 
         # Anisotropic drift: directional N_{e,adapt}(E) differs from trace-based N_{e,AV}!
-        G_next_aniso = [1.8 * (1.0 - 1.0 / 40.0) 0.0; 0.0 0.2 * (1.0 - 1.0 / 400.0)]
+        G_next_aniso = [1.8*(1.0 - 1.0 / 40.0) 0.0; 0.0 0.2*(1.0 - 1.0 / 400.0)]
         spec_aniso = GeneticCovarianceSpec(G_aligned, beta; drift_replicates=[G_next_aniso])
         est_dir_aniso = effective_size(def_dir, spec_aniso)
         est_av_aniso = effective_size(AdditiveVarianceEffectiveSize(), spec_aniso)
@@ -574,6 +655,25 @@ end
         @test effective_size(AdditiveVarianceEffectiveSize(), tr_drift).value > 0.0
         @test effective_size(InbreedingEffectiveSize(), tr_drift).value > 0.0
         @test effective_size(TemporalHarmonicEffectiveSize(), tr_drift).value > 0.0
+
+        # RymanLaikreEffectiveSize and HaplodiploidEffectiveSize plug into EcoEvoMovingOptimumModel
+        m_rl = EcoEvoMovingOptimumModel(; carrying_capacity=200.0, N0=150.0,
+                                        ne_definition=RymanLaikreEffectiveSize(;
+                                                                               stocking_fraction=0.6,
+                                                                               ne_captive=10.0,
+                                                                               wild_ne_ratio=0.2),
+                                        tspan=(0.0, 10.0))
+        tr_rl = simulate_eco_evo(m_rl; dt=0.2)
+        @test all(isfinite, tr_rl.N_e) &&
+              tr_rl.N_e[1] ≈
+              ryman_laikre_ne(0.6, 10.0, 30.0).value
+
+        m_hd = EcoEvoMovingOptimumModel(; carrying_capacity=200.0, N0=100.0,
+                                        ne_definition=HaplodiploidEffectiveSize(;
+                                                                                female_fraction=0.5),
+                                        tspan=(0.0, 10.0))
+        tr_hd = simulate_eco_evo(m_hd; dt=0.2)
+        @test all(isfinite, tr_hd.N_e) && tr_hd.N_e[1] ≈ 75.0
 
         # EcologicalInterfaces decision adapter verbs & typed actions
         m_p = with_parameters(m_rescue, (; optimum_speed=0.22, rho=0.4))

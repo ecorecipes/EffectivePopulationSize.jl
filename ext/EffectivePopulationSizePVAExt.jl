@@ -49,6 +49,9 @@ function _resolve_ne_def_and_ratio(source, census_size::Union{Nothing,Real},
     end
 end
 
+# Default matches PopulationViability.ParametricInbreedingCoupling (LETHAL_EQUIVALENTS_JUVENILE = 6.29,
+# O'Grady et al. 2006 diploid 2B). Callers wanting the haploid gamete exponent B = (2B)/2 (= 3.145)
+# in exp(-B * F) should pass lethal_equivalents_survival = PopulationViability.haploid_lethal_equivalents(6.29).
 function _pva_inbreeding_coupling(est_or_def; census_size::Union{Nothing,Real}=nothing,
                                   lethal_equivalents_survival::Real=LETHAL_EQUIVALENTS_JUVENILE,
                                   lethal_equivalents_fecundity::Real=0.0,

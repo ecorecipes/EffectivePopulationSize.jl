@@ -339,7 +339,7 @@ end
 
 """
     pva_inbreeding_coupling(est_or_def; census_size=nothing,
-                            lethal_equivalents_survival=3.14,
+                            lethal_equivalents_survival=6.29,
                             lethal_equivalents_fecundity=0.0, generation_length=1.0,
                             initial_inbreeding=0.0, purging_rate=0.0,
                             affected_survival_stages=nothing) -> ParametricInbreedingCoupling
@@ -347,6 +347,16 @@ end
 Convert any [`EffectiveSizeEstimate`](@ref) or `AbstractEffectiveSizeDefinition` into a
 `PopulationViability.ParametricInbreedingCoupling` ready for extinction-vortex and
 genetic-rescue viability simulations.
+
+# Diploid vs. Haploid Lethal-Equivalents Convention
+For backward compatibility with `PopulationViability.ParametricInbreedingCoupling`,
+`lethal_equivalents_survival` defaults to `PopulationViability.LETHAL_EQUIVALENTS_JUVENILE`
+(`6.29`, the O'Grady et al. 2006 median *diploid* lethal equivalents ``2B`` per diploid
+genome) and enters `exp(-lethal_equivalents_survival * F)` directly. Under the strict
+Morton–Crow–Muller haploid-gamete convention ``w(F) = \\exp(-B F)`` with ``B = (2B)/2``,
+pass `lethal_equivalents_survival = 3.145` (or
+`PopulationViability.haploid_lethal_equivalents(6.29)`) and set
+`affected_survival_stages = [1]` when targeting juvenile survival only.
 
 Requires loading `PopulationViability.jl` (`EffectivePopulationSizePVAExt`).
 """
@@ -360,10 +370,14 @@ end
 
 """
     pva_extinction_vortex_spec(demography, est_or_def; n0, census_size=nothing,
+                               lethal_equivalents_survival=6.29,
                                kwargs...) -> ExtinctionVortexSpec
 
 Construct a `PopulationViability.ExtinctionVortexSpec` directly calibrated from an
-[`EffectiveSizeEstimate`](@ref) or `AbstractEffectiveSizeDefinition`.
+[`EffectiveSizeEstimate`](@ref) or `AbstractEffectiveSizeDefinition`. Defaults
+`lethal_equivalents_survival` to `PopulationViability.LETHAL_EQUIVALENTS_JUVENILE`
+(`6.29`, see [`pva_inbreeding_coupling`](@ref) for the diploid ``2B`` vs. haploid ``B``
+convention).
 
 Requires loading `PopulationViability.jl` (`EffectivePopulationSizePVAExt`).
 """
@@ -377,10 +391,14 @@ end
 
 """
     pva_genetic_rescue_spec(demography, est_or_def; n0, census_size=nothing,
+                            lethal_equivalents_survival=6.29,
                             kwargs...) -> GeneticRescueSpec
 
 Construct a `PopulationViability.GeneticRescueSpec` directly calibrated from an
-[`EffectiveSizeEstimate`](@ref) or `AbstractEffectiveSizeDefinition`.
+[`EffectiveSizeEstimate`](@ref) or `AbstractEffectiveSizeDefinition`. Defaults
+`lethal_equivalents_survival` to `PopulationViability.LETHAL_EQUIVALENTS_JUVENILE`
+(`6.29`, see [`pva_inbreeding_coupling`](@ref) for the diploid ``2B`` vs. haploid ``B``
+convention).
 
 Requires loading `PopulationViability.jl` (`EffectivePopulationSizePVAExt`).
 """

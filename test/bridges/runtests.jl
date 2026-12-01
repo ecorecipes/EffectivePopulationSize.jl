@@ -120,6 +120,18 @@ import ResilienceCore as RC
         @test coup_est isa PVA.ParametricInbreedingCoupling
         @test coup_est.ne_definition == ProportionalEffectiveSize(0.25)
 
+        # Default lethal_equivalents_survival matches PopulationViability.LETHAL_EQUIVALENTS_JUVENILE (6.29)
+        coup_default = pva_inbreeding_coupling(est_fixed; census_size=100.0)
+        @test coup_default.lethal_equivalents_survival == PVA.LETHAL_EQUIVALENTS_JUVENILE
+
+        # RymanLaikreEffectiveSize & HaplodiploidEffectiveSize plug seamlessly into PVA coupling
+        coup_rl = pva_inbreeding_coupling(RymanLaikreEffectiveSize(; stocking_fraction=0.6,
+                                                                   ne_captive=10.0,
+                                                                   wild_ne_ratio=0.2))
+        @test coup_rl.ne_definition isa RymanLaikreEffectiveSize
+        coup_hd = pva_inbreeding_coupling(HaplodiploidEffectiveSize(; female_fraction=0.5))
+        @test coup_hd.ne_definition isa HaplodiploidEffectiveSize
+
         coup_demo = pva_inbreeding_coupling(DemographicEffectiveSize(; sex_ratio=0.3);
                                             lethal_equivalents_survival=3.14)
         @test coup_demo.ne_definition isa DemographicEffectiveSize
@@ -145,6 +157,28 @@ import ResilienceCore as RC
         rres = simulate_genetic_rescue(rescue_spec; rng=Xoshiro(12))
         @test 0.0 <= rres.rescued_extinction_prob <= 1.0
         @test pva_inbreeding_coupling(t_res) isa PVA.ParametricInbreedingCoupling
+
+        # RymanLaikreEffectiveSize & HaplodiploidEffectiveSize drive coupled PVA extinction vortices
+        rl_spec = pva_extinction_vortex_spec(pva_model,
+                                             RymanLaikreEffectiveSize(;
+                                                                      stocking_fraction=0.6,
+                                                                      ne_captive=10.0,
+                                                                      wild_ne_ratio=0.2);
+                                             n0=[30.0, 30.0], horizon=20, n_reps=30)
+        rl_vres = simulate_extinction_vortex(rl_spec; rng=Xoshiro(14))
+        @test 0.0 <= rl_vres.final_extinction_prob <= 1.0
+
+        # HaplodiploidEffectiveSize plugs directly into PopulationViability.CSDDiploidMaleCoupling (v0.1.1+)
+        if isdefined(PVA, :CSDDiploidMaleCoupling)
+            csd_hd = PVA.CSDDiploidMaleCoupling(; initial_alleles=6.0, sex_ratio_female=0.5,
+                                                penalty_scale=1.5,
+                                                ne_definition=HaplodiploidEffectiveSize(;
+                                                                                        female_fraction=0.5))
+            csd_v = PVA.extinction_vortex_pva(pva_model; genetics=csd_hd, n0=[30.0, 30.0],
+                                              horizon=20, n_reps=30, rng=Xoshiro(13))
+            @test isfinite(csd_v.final_extinction_prob)
+            @test all(isfinite, csd_v.mean_inbreeding)
+        end
     end
 
     @testset "4. EcologicalMonitoring bridge (EffectivePopulationSizeMonitoringExt)" begin

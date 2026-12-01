@@ -1302,6 +1302,87 @@ function crow_denniston_ne(N_f::Real, N_m::Real, k_mean_f::Real, k_var_f::Real,
                                  notes="separate-sexes Crow-Denniston $(type) Ne (Ne_f=$(round(est_f.value; digits=2)), Ne_m=$(round(est_m.value; digits=2)))")
 end
 
+"""
+    ryman_laikre_ne(x::Real, ne_captive::Real, ne_wild::Real; ploidy=2,
+                    scope=:local) -> EffectiveSizeEstimate
+
+Ryman & Laikre (1991) effective population size of a wild population supplemented by a
+captive/hatchery breeding program contributing fraction `x ∈ [0, 1]` of the reproducing
+generation:
+
+```math
+N_e = \\frac{1}{\\dfrac{x^2}{N_{e,c}} + \\dfrac{(1 - x)^2}{N_{e,w}}}.
+```
+
+The maximum combined effective size ``N_{e,\\max} = N_{e,c} + N_{e,w}`` occurs at
+``x_{\\text{opt}} = N_{e,c} / (N_{e,c} + N_{e,w})``, whereas stocking above the neutral
+threshold [`ryman_laikre_neutral_fraction`](@ref) ``x^* = 2 N_{e,c} / (N_{e,c} + N_{e,w})``
+depresses total ``N_e`` below the unsupplemented wild effective size ``N_{e,w}``.
+"""
+function ryman_laikre_ne(x::Real, ne_captive::Real, ne_wild::Real; ploidy::Int=2,
+                         scope::Symbol=:local)
+    xf = _check_probability(x, :x)
+    nc = _check_positive(ne_captive, :ne_captive)
+    nw = _check_positive(ne_wild, :ne_wild)
+    p = _check_ploidy(ploidy)
+    term_c = xf == 0.0 ? 0.0 : (xf * xf) / nc
+    term_w = xf == 1.0 ? 0.0 : ((1.0 - xf) * (1.0 - xf)) / nw
+    ne = 1.0 / (term_c + term_w)
+    ret = max(0.0, 1.0 - 1.0 / (p * ne))
+    def = RymanLaikreEffectiveSize(; stocking_fraction=xf, ne_captive=nc, ne_wild=nw)
+    return EffectiveSizeEstimate(ne, ret, def; scope, timescale=:contemporary,
+                                 source=:analytical, ploidy=p,
+                                 notes="Ryman-Laikre supportive breeding Ne (x=$xf, Ne_c=$nc, Ne_w=$nw)")
+end
+
+"""
+    ryman_laikre_neutral_fraction(ne_captive::Real, ne_wild::Real) -> Float64
+
+Critical captive stocking fraction ``x^*`` in the Ryman–Laikre (1991) model above which
+supportive breeding reduces total effective population size below the unsupplemented wild
+effective size ``N_{e,w}``:
+
+```math
+x^* = \\min\\!\\left(1, \\frac{2 N_{e,c}}{N_{e,c} + N_{e,w}}\\right).
+```
+
+Whenever ``N_{e,c} < N_{e,w}``, ``x^* = 2 N_{e,c} / (N_{e,c} + N_{e,w}) \\in (0, 1)``
+satisfies `ryman_laikre_ne(x^*, ne_captive, ne_wild).value ≈ ne_wild`; when
+``N_{e,c} \\ge N_{e,w}``, no stocking fraction in `[0, 1]` lowers ``N_e`` below
+``N_{e,w}`` and `1.0` is returned.
+"""
+function ryman_laikre_neutral_fraction(ne_captive::Real, ne_wild::Real)
+    nc = _check_positive(ne_captive, :ne_captive)
+    nw = _check_positive(ne_wild, :ne_wild)
+    return min(1.0, (2.0 * nc) / (nc + nw))
+end
+
+"""
+    haplodiploid_ne(N_females::Real, N_males::Real;
+                    scope=:local) -> EffectiveSizeEstimate
+
+Wright's (1933) / Zayed & Packer's (2005) effective population size for haplodiploid
+species (diploid females `N_females > 0`, haploid males `N_males > 0`):
+
+```math
+N_e = \\frac{9 N_f N_m}{4 N_f + 2 N_m}.
+```
+
+Reported on the standard diploid autosomal-equivalent drift scale (`ploidy = 2`,
+per-generation retention ``1 - 1 / (2 N_e)``). At an equal breeding sex ratio
+``N_f = N_m = N / 2``, ``N_e = 0.75 N < N``.
+"""
+function haplodiploid_ne(N_females::Real, N_males::Real; scope::Symbol=:local)
+    nf = _check_positive(N_females, :N_females)
+    nm = _check_positive(N_males, :N_males)
+    ne = (9.0 * nf * nm) / (4.0 * nf + 2.0 * nm)
+    ret = max(0.0, 1.0 - 1.0 / (2.0 * ne))
+    def = HaplodiploidEffectiveSize(; female_fraction=nf / (nf + nm))
+    return EffectiveSizeEstimate(ne, ret, def; scope, timescale=:contemporary,
+                                 source=:analytical, ploidy=2,
+                                 notes="Wright haplodiploid effective size (N_f=$nf, N_m=$nm, autosomal-equivalent ploidy=2)")
+end
+
 # ==============================================================================
 # 6. Coalescent & Site-Frequency Spectrum (SFS) N_{e,C} and N_{e,mu}
 # ==============================================================================

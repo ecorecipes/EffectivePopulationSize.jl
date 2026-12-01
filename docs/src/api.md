@@ -52,6 +52,8 @@ MissingEffectiveSizeExtensionError
 LinkageDisequilibriumEffectiveSize
 DemographicEffectiveSize
 FixedEffectiveSize
+RymanLaikreEffectiveSize
+HaplodiploidEffectiveSize
 effective_size_from_estimate
 ```
 
@@ -80,6 +82,9 @@ wright_fisher_ne
 sex_ratio_ne
 family_size_variance_ne
 crow_denniston_ne
+ryman_laikre_ne
+ryman_laikre_neutral_fraction
+haplodiploid_ne
 SiteFrequencySpectrum
 SFSResult
 watterson_theta
@@ -101,6 +106,7 @@ StructuredPopulationNeResult
 ibd_transition_matrix
 eigenvalue_ne
 metapopulation_ne
+gp_transfer_accuracy
 ```
 
 ## Quantitative Genetics and Adaptive Potential
