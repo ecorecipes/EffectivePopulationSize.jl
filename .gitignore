@@ -6,6 +6,10 @@ docs/Manifest.toml
 docs/Manifest-v*.toml
 test/bridges/Manifest.toml
 test/bridges/Manifest-v*.toml
+validation/Manifest.toml
+validation/Manifest-v*.toml
+vignettes/Manifest.toml
+vignettes/Manifest-v*.toml
 
 # Coverage and allocation output
 *.cov

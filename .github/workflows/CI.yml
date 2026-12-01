@@ -69,3 +69,12 @@ jobs:
                 exit(1)
             end
             println("all files formatted")'
+  vignette-sync:
+    name: Vignette sync check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1.13'
+      - run: julia scripts/sync_vignettes.jl --check

@@ -1,6 +1,6 @@
 # EffectivePopulationSize.jl
 
-MIT-licensed, Catlab-free Julia package for pluggable Effective Population Size ($N_e$), multivariate adaptive potential, and coupled eco-evolutionary resilience modelling in the `ecorecipes` ecosystem.
+Lightweight, MIT-licensed Julia package for pluggable Effective Population Size ($N_e$), multivariate adaptive potential, and coupled eco-evolutionary resilience modelling in the `ecorecipes` ecosystem.
 
 ## Overview
 
@@ -61,6 +61,32 @@ model = EcoEvoMovingOptimumModel(; r_max=0.45, omega2=4.0, V_E=0.4, V_M=0.01,
                                  carrying_capacity=250.0, optimum_speed=0.18,
                                  N0=120.0, V_A0=0.6)
 rescue = evaluate_resilience(EvolutionaryRescueResilience(; horizon=60.0), model)
+```
+
+## Vignettes and Documentation
+
+Three executed Quarto vignettes live in `vignettes/` and are synced into `docs/src/tutorials/`:
+
+1. `01_pluggable_ne_estimators`: Neutral Wright–Fisher calibration, temporal Plan I/II $N_{e,V}$, single-sample LD $N_e$, pedigree & GRM $N_{e,I}$, SFS $N_{e,C}$/$N_{e,\mu}$, and provenance metadata.
+2. `02_bottlenecks_and_metapopulation_ne`: Idealised variance-retention decay table, exact $Q_T$ bottleneck recurrence vs. harmonic mean, calendar-time generation scaling, Hössjer–Laikre–Ryman & Whitlock–Barton metapopulation $N_e$, and overlapping-generation demographic $N_e$ via `MatrixProjectionModels.jl`.
+3. `03_adaptive_potential_and_evolutionary_rescue`: Multivariate Lande response, Hansen–Houle evolvability and orientation, exploratory directional $N_{e,\mathrm{adapt}}(E)$ with edge cases and bootstrap intervals, coupled moving-optimum dynamics, and CRN stochastic evolutionary rescue.
+
+Render all vignettes once to Markdown, HTML, and PDF, sync into `docs/src/tutorials/`, and build the Documenter manual:
+
+```sh
+julia +1.13 scripts/render_vignettes.jl
+julia +1.13 scripts/sync_vignettes.jl
+julia +1.13 --project=docs docs/make.jl --no-deploy
+```
+
+## Cross-Language Validation
+
+`validation/` cross-checks overlapping-generation demography against CRAN R `popbio`, coupled moving-optimum ODE trajectories against CRAN R `deSolve::ode`, and all core population-genetic, bottleneck, metapopulation, and quantitative-genetic estimators against independent R implementations (see `validation/README.md` for the recorded numerical agreement table):
+
+```sh
+Rscript validation/validate_ne.R
+julia +1.13 --project=validation -e 'using Pkg; Pkg.instantiate()'
+julia +1.13 --project=validation validation/run_validation.jl
 ```
 
 ## Licence
