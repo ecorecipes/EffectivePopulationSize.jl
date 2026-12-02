@@ -6,8 +6,10 @@
 # 1. Positive-semidefinite G-matrix validation & GeneticCovarianceSpec
 # ==============================================================================
 
-function _validate_psd_matrix(M::AbstractMatrix{<:Real}, field::Symbol;
-                              sym_tol::Float64=1e-8, eig_tol::Float64=1e-9)
+function _validate_psd_matrix(
+        M::AbstractMatrix{<:Real}, field::Symbol;
+        sym_tol::Float64 = 1.0e-8, eig_tol::Float64 = 1.0e-9
+    )
     n, m = size(M)
     (n >= 1 && n == m) ||
         throw(DimensionMismatch("$field must be a non-empty square matrix, got ($n, $m)"))
@@ -16,13 +18,21 @@ function _validate_psd_matrix(M::AbstractMatrix{<:Real}, field::Symbol;
         throw(EffectiveSizeDomainError(field, M, "matrix entries must be finite"))
     asym = maximum(abs.(A .- transpose(A)))
     asym <= sym_tol ||
-        throw(EffectiveSizeDomainError(field, asym,
-                                       "matrix must be symmetric (max asymmetry = $asym > $sym_tol)"))
+        throw(
+        EffectiveSizeDomainError(
+            field, asym,
+            "matrix must be symmetric (max asymmetry = $asym > $sym_tol)"
+        )
+    )
     S = Symmetric(0.5 .* (A .+ transpose(A)))
     lam_min = eigmin(S)
     lam_min >= -eig_tol ||
-        throw(EffectiveSizeDomainError(field, lam_min,
-                                       "matrix must be positive semidefinite (minimum eigenvalue = $lam_min < -$eig_tol)"))
+        throw(
+        EffectiveSizeDomainError(
+            field, lam_min,
+            "matrix must be positive semidefinite (minimum eigenvalue = $lam_min < -$eig_tol)"
+        )
+    )
     return Matrix{Float64}(S)
 end
 
@@ -47,30 +57,44 @@ Multivariate quantitative-genetic specification for environment `environment`:
 """
 struct GeneticCovarianceSpec
     G::Matrix{Float64}
-    P::Union{Nothing,Matrix{Float64}}
+    P::Union{Nothing, Matrix{Float64}}
     selection_gradient::Vector{Float64}
     trait_names::Vector{Symbol}
     environment::Symbol
-    drift_replicates::Union{Nothing,Vector{Matrix{Float64}}}
+    drift_replicates::Union{Nothing, Vector{Matrix{Float64}}}
 end
 
-function GeneticCovarianceSpec(G::AbstractMatrix{<:Real},
-                               selection_gradient::AbstractVector{<:Real};
-                               P::Union{Nothing,AbstractMatrix{<:Real}}=nothing,
-                               trait_names::Union{Nothing,
-                                                  AbstractVector{<:Union{Symbol,
-                                                                         AbstractString}}}=nothing,
-                               environment::Symbol=:default,
-                               drift_replicates::Union{Nothing,
-                                                       AbstractVector{<:AbstractMatrix{<:Real}}}=nothing)
+function GeneticCovarianceSpec(
+        G::AbstractMatrix{<:Real},
+        selection_gradient::AbstractVector{<:Real};
+        P::Union{Nothing, AbstractMatrix{<:Real}} = nothing,
+        trait_names::Union{
+            Nothing,
+            AbstractVector{
+                <:Union{
+                    Symbol,
+                    AbstractString,
+                },
+            },
+        } = nothing,
+        environment::Symbol = :default,
+        drift_replicates::Union{
+            Nothing,
+            AbstractVector{<:AbstractMatrix{<:Real}},
+        } = nothing
+    )
     G_mat = _validate_psd_matrix(G, :G)
     k = size(G_mat, 1)
     beta = Float64.(collect(selection_gradient))
     length(beta) == k ||
         throw(DimensionMismatch("selection_gradient length ($(length(beta))) must match size(G, 1) ($k)"))
     all(isfinite, beta) ||
-        throw(EffectiveSizeDomainError(:selection_gradient, selection_gradient,
-                                       "selection_gradient entries must be finite"))
+        throw(
+        EffectiveSizeDomainError(
+            :selection_gradient, selection_gradient,
+            "selection_gradient entries must be finite"
+        )
+    )
     P_mat = if P === nothing
         nothing
     else
@@ -90,8 +114,12 @@ function GeneticCovarianceSpec(G::AbstractMatrix{<:Real},
         nothing
     else
         isempty(drift_replicates) &&
-            throw(EffectiveSizeDomainError(:drift_replicates, drift_replicates,
-                                           "drift_replicates cannot be empty when supplied"))
+            throw(
+            EffectiveSizeDomainError(
+                :drift_replicates, drift_replicates,
+                "drift_replicates cannot be empty when supplied"
+            )
+        )
         out = Vector{Matrix{Float64}}(undef, length(drift_replicates))
         for (r, Gr) in enumerate(drift_replicates)
             gm = _validate_psd_matrix(Gr, :drift_replicates)
@@ -129,8 +157,12 @@ function _unit_direction(beta::AbstractVector{<:Real})
     b = Float64.(collect(beta))
     nrm = norm(b)
     (isfinite(nrm) && nrm > 0.0) ||
-        throw(EffectiveSizeDomainError(:selection_gradient, beta,
-                                       "direction vector must have positive finite norm"))
+        throw(
+        EffectiveSizeDomainError(
+            :selection_gradient, beta,
+            "direction vector must have positive finite norm"
+        )
+    )
     return b ./ nrm, nrm
 end
 
@@ -176,8 +208,10 @@ For singular positive-semidefinite ``\\mathbf{G}``, returns `0.0` if
 and evaluates the exact pseudoinverse formula when ``\\tilde{\\boldsymbol{\\beta}}`` lies
 entirely within the range of ``\\mathbf{G}``.
 """
-function conditional_evolvability(G::AbstractMatrix{<:Real}, beta::AbstractVector{<:Real};
-                                  tol::Real=1e-12)
+function conditional_evolvability(
+        G::AbstractMatrix{<:Real}, beta::AbstractVector{<:Real};
+        tol::Real = 1.0e-12
+    )
     G_mat = _validate_psd_matrix(G, :G)
     u, _ = _unit_direction(beta)
     k = size(G_mat, 1)
@@ -201,7 +235,7 @@ function conditional_evolvability(G::AbstractMatrix{<:Real}, beta::AbstractVecto
     return inv_quad > 0.0 ? 1.0 / inv_quad : 0.0
 end
 
-function conditional_evolvability(spec::GeneticCovarianceSpec; tol::Real=1e-12)
+function conditional_evolvability(spec::GeneticCovarianceSpec; tol::Real = 1.0e-12)
     return conditional_evolvability(spec.G, spec.selection_gradient; tol)
 end
 
@@ -213,14 +247,14 @@ Compute Hansen & Houle (2008) autonomy ``a(\\boldsymbol{\\beta}) = c(\\boldsymbo
 the fraction of directional evolvability independent of genetic correlations with
 orthogonal traits. Returns `NaN` if `evolvability == 0`.
 """
-function autonomy(G::AbstractMatrix{<:Real}, beta::AbstractVector{<:Real}; tol::Real=1e-12)
+function autonomy(G::AbstractMatrix{<:Real}, beta::AbstractVector{<:Real}; tol::Real = 1.0e-12)
     e = evolvability(G, beta)
     e <= 0.0 && return NaN
     c = conditional_evolvability(G, beta; tol)
     return clamp(c / e, 0.0, 1.0)
 end
 
-function autonomy(spec::GeneticCovarianceSpec; tol::Real=1e-12)
+function autonomy(spec::GeneticCovarianceSpec; tol::Real = 1.0e-12)
     return autonomy(spec.G, spec.selection_gradient; tol)
 end
 
@@ -231,13 +265,15 @@ end
 Compute Hansen & Houle (2008) genetic integration
 ``i(\\boldsymbol{\\beta}) = 1 - a(\\boldsymbol{\\beta}) \\in [0, 1]``.
 """
-function integration(G::AbstractMatrix{<:Real}, beta::AbstractVector{<:Real};
-                     tol::Real=1e-12)
+function integration(
+        G::AbstractMatrix{<:Real}, beta::AbstractVector{<:Real};
+        tol::Real = 1.0e-12
+    )
     a = autonomy(G, beta; tol)
     return isnan(a) ? NaN : (1.0 - a)
 end
 
-function integration(spec::GeneticCovarianceSpec; tol::Real=1e-12)
+function integration(spec::GeneticCovarianceSpec; tol::Real = 1.0e-12)
     return integration(spec.G, spec.selection_gradient; tol)
 end
 
@@ -304,29 +340,39 @@ function EcologicalInterfaces.adaptive_variance(spec::GeneticCovarianceSpec)
     return adaptive_variance(spec.G, spec.selection_gradient)
 end
 
-function _variance_retention_estimate(v_t::Float64, v_next::Float64,
-                                      def::AbstractEffectiveSizeDefinition;
-                                      scope::Symbol, timescale::Symbol, source::Symbol,
-                                      ploidy::Int, base_note::AbstractString)
+function _variance_retention_estimate(
+        v_t::Float64, v_next::Float64,
+        def::AbstractEffectiveSizeDefinition;
+        scope::Symbol, timescale::Symbol, source::Symbol,
+        ploidy::Int, base_note::AbstractString
+    )
     if !(v_t > 0.0 && isfinite(v_t)) || !isfinite(v_next)
-        return EffectiveSizeEstimate(NaN, NaN, def; scope, timescale, source, ploidy,
-                                     notes=base_note *
-                                           "initial adaptive variance is zero or non-finite; retention ratio undefined")
+        return EffectiveSizeEstimate(
+            NaN, NaN, def; scope, timescale, source, ploidy,
+            notes = base_note *
+                "initial adaptive variance is zero or non-finite; retention ratio undefined"
+        )
     end
     rho = v_next / v_t
     if v_next == v_t
-        return EffectiveSizeEstimate(Inf, 1.0, def; scope, timescale, source, ploidy,
-                                     notes=base_note *
-                                           "zero drift loss; effective size is infinite")
+        return EffectiveSizeEstimate(
+            Inf, 1.0, def; scope, timescale, source, ploidy,
+            notes = base_note *
+                "zero drift loss; effective size is infinite"
+        )
     elseif v_next > v_t
-        return EffectiveSizeEstimate(NaN, rho, def; scope, timescale, source, ploidy,
-                                     notes=base_note *
-                                           "expected variance increased (retention_rate > 1); positive drift effective size is undefined")
+        return EffectiveSizeEstimate(
+            NaN, rho, def; scope, timescale, source, ploidy,
+            notes = base_note *
+                "expected variance increased (retention_rate > 1); positive drift effective size is undefined"
+        )
     else
         loss = (v_t - v_next) / v_t
-        return EffectiveSizeEstimate(1.0 / (ploidy * loss), rho, def; scope, timescale,
-                                     source, ploidy,
-                                     notes=isempty(base_note) ? "" : strip(base_note))
+        return EffectiveSizeEstimate(
+            1.0 / (ploidy * loss), rho, def; scope, timescale,
+            source, ploidy,
+            notes = isempty(base_note) ? "" : strip(base_note)
+        )
     end
 end
 
@@ -340,42 +386,58 @@ the trace retention ``\\mathbb{E}[\\operatorname{tr}(\\mathbf{G}')] / \\operator
 given either a single post-drift covariance matrix `G_next` or a vector of neutral drift
 replicate matrices `G_replicates`.
 """
-function additive_variance_ne(G_t::AbstractMatrix{<:Real}, G_next::AbstractMatrix{<:Real};
-                              scope::Symbol=:local, timescale::Symbol=:contemporary,
-                              source::Symbol=:estimated, ploidy::Int=2)
+function additive_variance_ne(
+        G_t::AbstractMatrix{<:Real}, G_next::AbstractMatrix{<:Real};
+        scope::Symbol = :local, timescale::Symbol = :contemporary,
+        source::Symbol = :estimated, ploidy::Int = 2
+    )
     Gt = _validate_psd_matrix(G_t, :G_t)
     Gn = _validate_psd_matrix(G_next, :G_next)
     size(Gt) == size(Gn) ||
         throw(DimensionMismatch("G_t $(size(Gt)) and G_next $(size(Gn)) must match"))
-    return effective_size(AdditiveVarianceEffectiveSize(), tr(Gt), tr(Gn); scope,
-                          timescale, source, ploidy,
-                          notes="total additive genetic variance retention tr(G') / tr(G)")
+    return effective_size(
+        AdditiveVarianceEffectiveSize(), tr(Gt), tr(Gn); scope,
+        timescale, source, ploidy,
+        notes = "total additive genetic variance retention tr(G') / tr(G)"
+    )
 end
 
-function additive_variance_ne(G_t::AbstractMatrix{<:Real},
-                              G_replicates::AbstractVector{<:AbstractMatrix{<:Real}};
-                              scope::Symbol=:local, timescale::Symbol=:contemporary,
-                              source::Symbol=:estimated, ploidy::Int=2)
+function additive_variance_ne(
+        G_t::AbstractMatrix{<:Real},
+        G_replicates::AbstractVector{<:AbstractMatrix{<:Real}};
+        scope::Symbol = :local, timescale::Symbol = :contemporary,
+        source::Symbol = :estimated, ploidy::Int = 2
+    )
     isempty(G_replicates) &&
         throw(EffectiveSizeDomainError(:G_replicates, G_replicates, "must be non-empty"))
     Gt = _validate_psd_matrix(G_t, :G_t)
     va_t = tr(Gt)
     va_next = mean(tr(_validate_psd_matrix(Gr, :G_replicates)) for Gr in G_replicates)
-    return effective_size(AdditiveVarianceEffectiveSize(), va_t, va_next; scope, timescale,
-                          source, ploidy,
-                          notes="expected total additive variance retention across $(length(G_replicates)) drift replicates")
+    return effective_size(
+        AdditiveVarianceEffectiveSize(), va_t, va_next; scope, timescale,
+        source, ploidy,
+        notes = "expected total additive variance retention across $(length(G_replicates)) drift replicates"
+    )
 end
 
-function EcologicalInterfaces.effective_size(def::AdditiveVarianceEffectiveSize,
-                                             spec::GeneticCovarianceSpec;
-                                             scope::Symbol=:local,
-                                             timescale::Symbol=:contemporary,
-                                             source::Symbol=:estimated, ploidy::Int=2)
+function EcologicalInterfaces.effective_size(
+        def::AdditiveVarianceEffectiveSize,
+        spec::GeneticCovarianceSpec;
+        scope::Symbol = :local,
+        timescale::Symbol = :contemporary,
+        source::Symbol = :estimated, ploidy::Int = 2
+    )
     spec.drift_replicates === nothing &&
-        throw(EffectiveSizeDomainError(:drift_replicates, nothing,
-                                       "GeneticCovarianceSpec requires `drift_replicates` to estimate N_{e,AV}"))
-    return additive_variance_ne(spec.G, spec.drift_replicates; scope, timescale, source,
-                                ploidy)
+        throw(
+        EffectiveSizeDomainError(
+            :drift_replicates, nothing,
+            "GeneticCovarianceSpec requires `drift_replicates` to estimate N_{e,AV}"
+        )
+    )
+    return additive_variance_ne(
+        spec.G, spec.drift_replicates; scope, timescale, source,
+        ploidy
+    )
 end
 
 """
@@ -392,40 +454,58 @@ Note: this is an exploratory proposed extension (not an established population-g
 standard). When ``A(E) = 0`` or expected adaptive variance increases, `value` is `NaN`
 while `retention_rate` preserves the signed ratio.
 """
-function directional_adaptive_ne(G_t::AbstractMatrix{<:Real},
-                                 G_replicates::AbstractVector{<:AbstractMatrix{<:Real}},
-                                 beta::AbstractVector{<:Real}; scope::Symbol=:local,
-                                 timescale::Symbol=:contemporary, source::Symbol=:estimated,
-                                 ploidy::Int=2)
+function directional_adaptive_ne(
+        G_t::AbstractMatrix{<:Real},
+        G_replicates::AbstractVector{<:AbstractMatrix{<:Real}},
+        beta::AbstractVector{<:Real}; scope::Symbol = :local,
+        timescale::Symbol = :contemporary, source::Symbol = :estimated,
+        ploidy::Int = 2
+    )
     isempty(G_replicates) &&
         throw(EffectiveSizeDomainError(:G_replicates, G_replicates, "must be non-empty"))
     p = _check_ploidy(ploidy)
     def = DirectionalAdaptiveEffectiveSize(beta)
     Gt = _validate_psd_matrix(G_t, :G_t)
     a_t = adaptive_variance(Gt, def.selection_gradient)
-    a_next = mean(adaptive_variance(_validate_psd_matrix(Gr, :G_replicates),
-                                    def.selection_gradient) for Gr in G_replicates)
+    a_next = mean(
+        adaptive_variance(
+            _validate_psd_matrix(Gr, :G_replicates),
+            def.selection_gradient
+        ) for Gr in G_replicates
+    )
     prefix = "exploratory proposed directional N_{e,adapt}(E) across $(length(G_replicates)) drift replicates: "
-    return _variance_retention_estimate(a_t, a_next, def; scope, timescale, source,
-                                        ploidy=p, base_note=prefix)
+    return _variance_retention_estimate(
+        a_t, a_next, def; scope, timescale, source,
+        ploidy = p, base_note = prefix
+    )
 end
 
-function directional_adaptive_ne(G_t::AbstractMatrix{<:Real},
-                                 G_next::AbstractMatrix{<:Real},
-                                 beta::AbstractVector{<:Real}; kwargs...)
+function directional_adaptive_ne(
+        G_t::AbstractMatrix{<:Real},
+        G_next::AbstractMatrix{<:Real},
+        beta::AbstractVector{<:Real}; kwargs...
+    )
     return directional_adaptive_ne(G_t, [G_next], beta; kwargs...)
 end
 
-function EcologicalInterfaces.effective_size(def::DirectionalAdaptiveEffectiveSize,
-                                             spec::GeneticCovarianceSpec;
-                                             scope::Symbol=:local,
-                                             timescale::Symbol=:contemporary,
-                                             source::Symbol=:estimated, ploidy::Int=2)
+function EcologicalInterfaces.effective_size(
+        def::DirectionalAdaptiveEffectiveSize,
+        spec::GeneticCovarianceSpec;
+        scope::Symbol = :local,
+        timescale::Symbol = :contemporary,
+        source::Symbol = :estimated, ploidy::Int = 2
+    )
     spec.drift_replicates === nothing &&
-        throw(EffectiveSizeDomainError(:drift_replicates, nothing,
-                                       "GeneticCovarianceSpec requires `drift_replicates` to estimate directional N_{e,adapt}(E)"))
-    return directional_adaptive_ne(spec.G, spec.drift_replicates, def.selection_gradient;
-                                   scope, timescale, source, ploidy)
+        throw(
+        EffectiveSizeDomainError(
+            :drift_replicates, nothing,
+            "GeneticCovarianceSpec requires `drift_replicates` to estimate directional N_{e,adapt}(E)"
+        )
+    )
+    return directional_adaptive_ne(
+        spec.G, spec.drift_replicates, def.selection_gradient;
+        scope, timescale, source, ploidy
+    )
 end
 
 """
@@ -448,11 +528,11 @@ struct AdaptivePotentialSummary
     lande_response::Vector{Float64}
     expected_next_adaptive_variance::Float64
     retention_rate::Float64
-    retention_ci::Union{Nothing,Tuple{Float64,Float64}}
-    ne_adapt::Union{Nothing,EffectiveSizeEstimate{DirectionalAdaptiveEffectiveSize}}
-    ne_adapt_ci::Union{Nothing,NeConfidenceInterval}
-    ne_av::Union{Nothing,EffectiveSizeEstimate{AdditiveVarianceEffectiveSize}}
-    ne_av_ci::Union{Nothing,NeConfidenceInterval}
+    retention_ci::Union{Nothing, Tuple{Float64, Float64}}
+    ne_adapt::Union{Nothing, EffectiveSizeEstimate{DirectionalAdaptiveEffectiveSize}}
+    ne_adapt_ci::Union{Nothing, NeConfidenceInterval}
+    ne_av::Union{Nothing, EffectiveSizeEstimate{AdditiveVarianceEffectiveSize}}
+    ne_av_ci::Union{Nothing, NeConfidenceInterval}
 end
 
 """
@@ -471,9 +551,11 @@ variance effective size ``N_{e,AV}``, the exploratory proposed directional
 intervals across replicates. Reporting ``A(E)``, its signed retention ratio, and bootstrap
 uncertainty together avoids over-interpreting derived effective sizes near edge cases.
 """
-function adaptive_potential_summary(spec::GeneticCovarianceSpec; n_boot::Integer=1000,
-                                    conf::Real=0.95, ploidy::Int=2, scope::Symbol=:local,
-                                    rng::AbstractRNG=Xoshiro(1))
+function adaptive_potential_summary(
+        spec::GeneticCovarianceSpec; n_boot::Integer = 1000,
+        conf::Real = 0.95, ploidy::Int = 2, scope::Symbol = :local,
+        rng::AbstractRNG = Xoshiro(1)
+    )
     nb = Int(n_boot)
     nb >= 10 || throw(EffectiveSizeDomainError(:n_boot, n_boot, "must be >= 10"))
     c = _check_conf_level(conf)
@@ -490,9 +572,11 @@ function adaptive_potential_summary(spec::GeneticCovarianceSpec; n_boot::Integer
     resp = lande_response(spec)
 
     if spec.drift_replicates === nothing
-        return AdaptivePotentialSummary(spec.environment, A_E, trG, e_val, c_val, a_val,
-                                        i_val, r_val, align, resp, NaN, NaN, nothing,
-                                        nothing, nothing, nothing, nothing)
+        return AdaptivePotentialSummary(
+            spec.environment, A_E, trG, e_val, c_val, a_val,
+            i_val, r_val, align, resp, NaN, NaN, nothing,
+            nothing, nothing, nothing, nothing
+        )
     end
 
     reps = spec.drift_replicates
@@ -501,8 +585,8 @@ function adaptive_potential_summary(spec::GeneticCovarianceSpec; n_boot::Integer
     tr_reps = Float64[tr(Gr) for Gr in reps]
 
     def_dir = DirectionalAdaptiveEffectiveSize(spec.selection_gradient)
-    ne_adapt = effective_size(def_dir, spec; scope, ploidy=p)
-    ne_av = effective_size(AdditiveVarianceEffectiveSize(), spec; scope, ploidy=p)
+    ne_adapt = effective_size(def_dir, spec; scope, ploidy = p)
+    ne_av = effective_size(AdditiveVarianceEffectiveSize(), spec; scope, ploidy = p)
 
     # Nonparametric bootstrap over replicate draws
     alpha = 1.0 - c
@@ -546,8 +630,10 @@ function adaptive_potential_summary(spec::GeneticCovarianceSpec; n_boot::Integer
         NeConfidenceInterval(NaN, NaN, c, :bootstrap)
     end
 
-    return AdaptivePotentialSummary(spec.environment, A_E, trG, e_val, c_val, a_val, i_val,
-                                    r_val, align, resp, mean(a_reps),
-                                    ne_adapt.retention_rate, ret_ci, ne_adapt, ne_adapt_ci,
-                                    ne_av, ne_av_ci)
+    return AdaptivePotentialSummary(
+        spec.environment, A_E, trG, e_val, c_val, a_val, i_val,
+        r_val, align, resp, mean(a_reps),
+        ne_adapt.retention_rate, ret_ci, ne_adapt, ne_adapt_ci,
+        ne_av, ne_av_ci
+    )
 end

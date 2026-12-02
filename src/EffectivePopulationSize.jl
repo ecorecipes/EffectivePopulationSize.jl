@@ -45,18 +45,18 @@ module EffectivePopulationSize
 
 using Distributions: Chisq, Gamma, Poisson, TDist
 using EcologicalInterfaces: EcologicalInterfaces, AbstractEcologicalAction,
-                            AbstractEffectiveSizeDefinition, AbstractResilienceDefinition,
-                            AbstractUtility, AdditiveVarianceEffectiveSize,
-                            CoalescentEffectiveSize, CriticalSpeedResilience,
-                            DirectionalAdaptiveEffectiveSize, EffectiveSizeEstimate,
-                            EigenvalueEffectiveSize, EvolutionaryRescueResilience,
-                            InbreedingEffectiveSize, MutationEffectiveSize, NoIntervention,
-                            PersistenceResilience, ProportionalEffectiveSize,
-                            RecoveryDebtResilience, ResilienceEstimate,
-                            TemporalHarmonicEffectiveSize, VarianceEffectiveSize,
-                            adaptive_variance, apply_action, cumulative_effective_size,
-                            effective_size, evaluate_resilience, no_intervention, outcome,
-                            simulate, with_parameters
+    AbstractEffectiveSizeDefinition, AbstractResilienceDefinition,
+    AbstractUtility, AdditiveVarianceEffectiveSize,
+    CoalescentEffectiveSize, CriticalSpeedResilience,
+    DirectionalAdaptiveEffectiveSize, EffectiveSizeEstimate,
+    EigenvalueEffectiveSize, EvolutionaryRescueResilience,
+    InbreedingEffectiveSize, MutationEffectiveSize, NoIntervention,
+    PersistenceResilience, ProportionalEffectiveSize,
+    RecoveryDebtResilience, ResilienceEstimate,
+    TemporalHarmonicEffectiveSize, VarianceEffectiveSize,
+    adaptive_variance, apply_action, cumulative_effective_size,
+    effective_size, evaluate_resilience, no_intervention, outcome,
+    simulate, with_parameters
 using LinearAlgebra: Symmetric, dot, eigen, eigmin, eigvals, norm, tr
 using Random: AbstractRNG, Xoshiro
 using Statistics: mean, quantile, std
@@ -70,7 +70,7 @@ export MutationEffectiveSize, ProportionalEffectiveSize, TemporalHarmonicEffecti
 export effective_size, adaptive_variance, cumulative_effective_size
 export AbstractResilienceDefinition, ResilienceEstimate
 export PersistenceResilience, EvolutionaryRescueResilience, CriticalSpeedResilience,
-       RecoveryDebtResilience
+    RecoveryDebtResilience
 export evaluate_resilience
 export AbstractEcologicalAction, NoIntervention, no_intervention
 export with_parameters, apply_action, simulate, outcome
@@ -80,40 +80,40 @@ export EffectiveSizeError, EffectiveSizeDomainError, MissingEffectiveSizeExtensi
 
 # Additional pluggable definitions
 export LinkageDisequilibriumEffectiveSize, DemographicEffectiveSize, FixedEffectiveSize,
-       RymanLaikreEffectiveSize, HaplodiploidEffectiveSize, effective_size_from_estimate
+    RymanLaikreEffectiveSize, HaplodiploidEffectiveSize, effective_size_from_estimate
 
 # Population-genetic estimators
 export NeConfidenceInterval, ne_ci
 export TemporalAlleleSample, TemporalNeResult, temporal_ne
 export GenotypeMatrix, LDNeResult, ld_ne
 export PedigreeData, PedigreeInbreedingResult, InbreedingSeries, GenomicRelationshipMatrix,
-       pedigree_kinship, pedigree_inbreeding, inbreeding_rate, vanraden_grm,
-       genomic_inbreeding, rohs_inbreeding
+    pedigree_kinship, pedigree_inbreeding, inbreeding_rate, vanraden_grm,
+    genomic_inbreeding, rohs_inbreeding
 export wright_fisher_ne, sex_ratio_ne, family_size_variance_ne, crow_denniston_ne,
-       ryman_laikre_ne, ryman_laikre_neutral_fraction, haplodiploid_ne
+    ryman_laikre_ne, ryman_laikre_neutral_fraction, haplodiploid_ne
 export SiteFrequencySpectrum, SFSResult, watterson_theta, nucleotide_diversity, tajima_d,
-       fu_li_diagnostics, sfs_summary, required_genetic_sample_size
+    fu_li_diagnostics, sfs_summary, required_genetic_sample_size
 
 # Temporal bottlenecks & spatial / metapopulation structure
 export BottleneckAnalysisResult, bottleneck_ne, bottleneck_calendar_retention
 export StructuredPopulationSpec, StructuredPopulationNeResult, ibd_transition_matrix,
-       eigenvalue_ne, metapopulation_ne, gp_transfer_accuracy
+    eigenvalue_ne, metapopulation_ne, gp_transfer_accuracy
 
 # Quantitative genetics & adaptive potential
 export GeneticCovarianceSpec, AdaptivePotentialSummary, lande_response, evolvability,
-       conditional_evolvability, autonomy, integration, respondability, mean_evolvability,
-       g_matrix_orientation, additive_variance_ne, directional_adaptive_ne,
-       adaptive_potential_summary
+    conditional_evolvability, autonomy, integration, respondability, mean_evolvability,
+    g_matrix_orientation, additive_variance_ne, directional_adaptive_ne,
+    adaptive_potential_summary
 
 # Coupled eco-evolutionary moving-optimum model
 export LinearOptimum, ZeroSelectionVariance, BulmerSelectionVariance
 export EcoEvoMovingOptimumModel, EcoEvoTrajectory, StochasticRescueResult
 export steady_state_lag, long_term_growth_rate, critical_speed, simulate_eco_evo,
-       simulate_stochastic_rescue
+    simulate_stochastic_rescue
 
 # Conservation actions & weak-dependency extension entry points
 export HabitatEnhancement, AssistedGeneFlowAction, CorridorConnectivityAction,
-       EcoEvoManagementAction
+    EcoEvoManagementAction
 export demographic_ne_from_mpm, demographic_ne_from_ipm
 export pva_inbreeding_coupling, pva_extinction_vortex_spec, pva_genetic_rescue_spec
 export monitoring_ne_precision, effective_size_from_monitoring

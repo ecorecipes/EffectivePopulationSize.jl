@@ -19,19 +19,29 @@ struct LinkageDisequilibriumEffectiveSize <: AbstractEffectiveSizeDefinition
     mating_system::Symbol
     p_crit::Float64
     recombination_rate::Float64
-    function LinkageDisequilibriumEffectiveSize(; mating_system::Symbol=:random,
-                                                p_crit::Real=0.02,
-                                                recombination_rate::Real=0.5)
+    function LinkageDisequilibriumEffectiveSize(;
+            mating_system::Symbol = :random,
+            p_crit::Real = 0.02,
+            recombination_rate::Real = 0.5
+        )
         mating_system in (:random, :monogamy) ||
-            throw(EffectiveSizeDomainError(:mating_system, mating_system,
-                                           "must be :random or :monogamy"))
+            throw(
+            EffectiveSizeDomainError(
+                :mating_system, mating_system,
+                "must be :random or :monogamy"
+            )
+        )
         pc = Float64(p_crit)
         (isfinite(pc) && 0.0 <= pc < 0.5) ||
             throw(EffectiveSizeDomainError(:p_crit, p_crit, "must lie in [0, 0.5)"))
         c = Float64(recombination_rate)
         (isfinite(c) && 0.0 < c <= 0.5) ||
-            throw(EffectiveSizeDomainError(:recombination_rate, recombination_rate,
-                                           "must lie in (0, 0.5]"))
+            throw(
+            EffectiveSizeDomainError(
+                :recombination_rate, recombination_rate,
+                "must lie in (0, 0.5]"
+            )
+        )
         return new(mating_system, pc, c)
     end
 end
@@ -56,27 +66,37 @@ struct DemographicEffectiveSize <: AbstractEffectiveSizeDefinition
     method::Symbol
     sex_ratio::Float64
     offspring_variance_ratio::Float64
-    function DemographicEffectiveSize(; method::Symbol=:hill, sex_ratio::Real=0.5,
-                                      offspring_variance_ratio::Real=1.0)
+    function DemographicEffectiveSize(;
+            method::Symbol = :hill, sex_ratio::Real = 0.5,
+            offspring_variance_ratio::Real = 1.0
+        )
         method in (:hill, :engen_lande_saether, :crow_denniston) ||
-            throw(EffectiveSizeDomainError(:method, method,
-                                           "must be :hill, :engen_lande_saether, or :crow_denniston"))
-        sr = _check_probability(sex_ratio, :sex_ratio; strict_lower=true, strict_upper=true)
+            throw(
+            EffectiveSizeDomainError(
+                :method, method,
+                "must be :hill, :engen_lande_saether, or :crow_denniston"
+            )
+        )
+        sr = _check_probability(sex_ratio, :sex_ratio; strict_lower = true, strict_upper = true)
         ovr = _check_nonnegative(offspring_variance_ratio, :offspring_variance_ratio)
         return new(method, sr, ovr)
     end
 end
 
-function EcologicalInterfaces.effective_size(def::DemographicEffectiveSize, N::Real;
-                                             scope::Symbol=:local,
-                                             timescale::Symbol=:contemporary,
-                                             source::Symbol=:analytical, ploidy::Int=2,
-                                             notes::AbstractString="")
+function EcologicalInterfaces.effective_size(
+        def::DemographicEffectiveSize, N::Real;
+        scope::Symbol = :local,
+        timescale::Symbol = :contemporary,
+        source::Symbol = :analytical, ploidy::Int = 2,
+        notes::AbstractString = ""
+    )
     Nf = _check_nonnegative(N, :N)
     p = _check_ploidy(ploidy)
     if Nf == 0.0
-        return EffectiveSizeEstimate(0.0, NaN, def; scope, timescale, source, ploidy=p,
-                                     notes=isempty(notes) ? "zero census abundance" : notes)
+        return EffectiveSizeEstimate(
+            0.0, NaN, def; scope, timescale, source, ploidy = p,
+            notes = isempty(notes) ? "zero census abundance" : notes
+        )
     end
     sex_factor = 4.0 * def.sex_ratio * (1.0 - def.sex_ratio)
     # Under constant population size (k_bar = 2) with V_k / k_bar = offspring_variance_ratio:
@@ -85,10 +105,12 @@ function EcologicalInterfaces.effective_size(def::DemographicEffectiveSize, N::R
     ne = Nf * sex_factor * var_factor
     ret = max(0.0, 1.0 - 1.0 / (p * ne))
     note = isempty(notes) ?
-           "demographic closure (sex_ratio=$(def.sex_ratio), V_k/k_bar=$(def.offspring_variance_ratio))" :
-           String(notes)
-    return EffectiveSizeEstimate(ne, ret, def; scope, timescale, source, ploidy=p,
-                                 notes=note)
+        "demographic closure (sex_ratio=$(def.sex_ratio), V_k/k_bar=$(def.offspring_variance_ratio))" :
+        String(notes)
+    return EffectiveSizeEstimate(
+        ne, ret, def; scope, timescale, source, ploidy = p,
+        notes = note
+    )
 end
 
 """
@@ -109,15 +131,19 @@ struct FixedEffectiveSize <: AbstractEffectiveSizeDefinition
     end
 end
 
-function EcologicalInterfaces.effective_size(def::FixedEffectiveSize, ::Real;
-                                             scope::Symbol=:local,
-                                             timescale::Symbol=:contemporary,
-                                             source::Symbol=:imposed, ploidy::Int=2,
-                                             notes::AbstractString="imposed constant effective size")
+function EcologicalInterfaces.effective_size(
+        def::FixedEffectiveSize, ::Real;
+        scope::Symbol = :local,
+        timescale::Symbol = :contemporary,
+        source::Symbol = :imposed, ploidy::Int = 2,
+        notes::AbstractString = "imposed constant effective size"
+    )
     p = _check_ploidy(ploidy)
     ret = isinf(def.ne) ? 1.0 : max(0.0, 1.0 - 1.0 / (p * def.ne))
-    return EffectiveSizeEstimate(def.ne, ret, def; scope, timescale, source, ploidy=p,
-                                 notes)
+    return EffectiveSizeEstimate(
+        def.ne, ret, def; scope, timescale, source, ploidy = p,
+        notes
+    )
 end
 
 """
@@ -155,11 +181,13 @@ otherwise sets ``N_{e,w} = \\text{wild\\_ne\\_ratio} \\cdot N``. See also
 struct RymanLaikreEffectiveSize <: AbstractEffectiveSizeDefinition
     stocking_fraction::Float64
     ne_captive::Float64
-    ne_wild::Union{Nothing,Float64}
+    ne_wild::Union{Nothing, Float64}
     wild_ne_ratio::Float64
-    function RymanLaikreEffectiveSize(; stocking_fraction::Real=0.5, ne_captive::Real=10.0,
-                                      ne_wild::Union{Nothing,Real}=nothing,
-                                      wild_ne_ratio::Real=0.2)
+    function RymanLaikreEffectiveSize(;
+            stocking_fraction::Real = 0.5, ne_captive::Real = 10.0,
+            ne_wild::Union{Nothing, Real} = nothing,
+            wild_ne_ratio::Real = 0.2
+        )
         x = _check_probability(stocking_fraction, :stocking_fraction)
         nc = _check_positive(ne_captive, :ne_captive)
         nw = ne_wild === nothing ? nothing : _check_positive(ne_wild, :ne_wild)
@@ -168,31 +196,39 @@ struct RymanLaikreEffectiveSize <: AbstractEffectiveSizeDefinition
     end
 end
 
-function RymanLaikreEffectiveSize(stocking_fraction::Real, ne_captive::Real;
-                                  ne_wild::Union{Nothing,Real}=nothing,
-                                  wild_ne_ratio::Real=0.2)
+function RymanLaikreEffectiveSize(
+        stocking_fraction::Real, ne_captive::Real;
+        ne_wild::Union{Nothing, Real} = nothing,
+        wild_ne_ratio::Real = 0.2
+    )
     return RymanLaikreEffectiveSize(; stocking_fraction, ne_captive, ne_wild, wild_ne_ratio)
 end
 
-function RymanLaikreEffectiveSize(stocking_fraction::Real, ne_captive::Real, ne_wild::Real;
-                                  wild_ne_ratio::Real=0.2)
+function RymanLaikreEffectiveSize(
+        stocking_fraction::Real, ne_captive::Real, ne_wild::Real;
+        wild_ne_ratio::Real = 0.2
+    )
     return RymanLaikreEffectiveSize(; stocking_fraction, ne_captive, ne_wild, wild_ne_ratio)
 end
 
-function EcologicalInterfaces.effective_size(def::RymanLaikreEffectiveSize, N::Real;
-                                             scope::Symbol=:local,
-                                             timescale::Symbol=:contemporary,
-                                             source::Symbol=:analytical, ploidy::Int=2,
-                                             notes::AbstractString="")
+function EcologicalInterfaces.effective_size(
+        def::RymanLaikreEffectiveSize, N::Real;
+        scope::Symbol = :local,
+        timescale::Symbol = :contemporary,
+        source::Symbol = :analytical, ploidy::Int = 2,
+        notes::AbstractString = ""
+    )
     Nf = _check_nonnegative(N, :N)
     p = _check_ploidy(ploidy)
     nw = if def.ne_wild !== nothing
         def.ne_wild
     else
         if Nf == 0.0
-            return EffectiveSizeEstimate(0.0, NaN, def; scope, timescale, source, ploidy=p,
-                                         notes=isempty(notes) ? "zero census abundance" :
-                                               String(notes))
+            return EffectiveSizeEstimate(
+                0.0, NaN, def; scope, timescale, source, ploidy = p,
+                notes = isempty(notes) ? "zero census abundance" :
+                    String(notes)
+            )
         end
         def.wild_ne_ratio * Nf
     end
@@ -202,10 +238,12 @@ function EcologicalInterfaces.effective_size(def::RymanLaikreEffectiveSize, N::R
     ne = 1.0 / (term_c + term_w)
     ret = max(0.0, 1.0 - 1.0 / (p * ne))
     note = isempty(notes) ?
-           "Ryman-Laikre supportive breeding (x=$(x), Ne_c=$(def.ne_captive), Ne_w=$(round(nw; sigdigits=4)))" :
-           String(notes)
-    return EffectiveSizeEstimate(ne, ret, def; scope, timescale, source, ploidy=p,
-                                 notes=note)
+        "Ryman-Laikre supportive breeding (x=$(x), Ne_c=$(def.ne_captive), Ne_w=$(round(nw; sigdigits = 4)))" :
+        String(notes)
+    return EffectiveSizeEstimate(
+        ne, ret, def; scope, timescale, source, ploidy = p,
+        notes = note
+    )
 end
 
 """
@@ -234,9 +272,11 @@ explicit two-sex dispatch `effective_size(def, N_females, N_males)`. See also
 """
 struct HaplodiploidEffectiveSize <: AbstractEffectiveSizeDefinition
     female_fraction::Float64
-    function HaplodiploidEffectiveSize(; female_fraction::Real=0.5)
-        pf = _check_probability(female_fraction, :female_fraction; strict_lower=true,
-                                strict_upper=true)
+    function HaplodiploidEffectiveSize(; female_fraction::Real = 0.5)
+        pf = _check_probability(
+            female_fraction, :female_fraction; strict_lower = true,
+            strict_upper = true
+        )
         return new(pf)
     end
 end
@@ -245,56 +285,76 @@ function HaplodiploidEffectiveSize(female_fraction::Real)
     return HaplodiploidEffectiveSize(; female_fraction)
 end
 
-function EcologicalInterfaces.effective_size(def::HaplodiploidEffectiveSize, N::Real;
-                                             scope::Symbol=:local,
-                                             timescale::Symbol=:contemporary,
-                                             source::Symbol=:analytical, ploidy::Int=2,
-                                             notes::AbstractString="")
+function EcologicalInterfaces.effective_size(
+        def::HaplodiploidEffectiveSize, N::Real;
+        scope::Symbol = :local,
+        timescale::Symbol = :contemporary,
+        source::Symbol = :analytical, ploidy::Int = 2,
+        notes::AbstractString = ""
+    )
     Nf_tot = _check_nonnegative(N, :N)
     p = _check_ploidy(ploidy)
     p == 2 ||
-        throw(EffectiveSizeDomainError(:ploidy, ploidy,
-                                       "HaplodiploidEffectiveSize uses autosomal-equivalent ploidy = 2 (drift rate 1 / (2 N_e))"))
+        throw(
+        EffectiveSizeDomainError(
+            :ploidy, ploidy,
+            "HaplodiploidEffectiveSize uses autosomal-equivalent ploidy = 2 (drift rate 1 / (2 N_e))"
+        )
+    )
     if Nf_tot == 0.0
-        return EffectiveSizeEstimate(0.0, NaN, def; scope, timescale, source, ploidy=2,
-                                     notes=isempty(notes) ? "zero census abundance" :
-                                           String(notes))
+        return EffectiveSizeEstimate(
+            0.0, NaN, def; scope, timescale, source, ploidy = 2,
+            notes = isempty(notes) ? "zero census abundance" :
+                String(notes)
+        )
     end
     nf = def.female_fraction * Nf_tot
     nm = (1.0 - def.female_fraction) * Nf_tot
     ne = (9.0 * nf * nm) / (4.0 * nf + 2.0 * nm)
     ret = max(0.0, 1.0 - 1.0 / (2.0 * ne))
     note = isempty(notes) ?
-           "Wright haplodiploid effective size (female_fraction=$(def.female_fraction), autosomal-equivalent ploidy=2)" :
-           String(notes)
-    return EffectiveSizeEstimate(ne, ret, def; scope, timescale, source, ploidy=2,
-                                 notes=note)
+        "Wright haplodiploid effective size (female_fraction=$(def.female_fraction), autosomal-equivalent ploidy=2)" :
+        String(notes)
+    return EffectiveSizeEstimate(
+        ne, ret, def; scope, timescale, source, ploidy = 2,
+        notes = note
+    )
 end
 
-function EcologicalInterfaces.effective_size(def::HaplodiploidEffectiveSize,
-                                             N_females::Real, N_males::Real;
-                                             scope::Symbol=:local,
-                                             timescale::Symbol=:contemporary,
-                                             source::Symbol=:analytical, ploidy::Int=2,
-                                             notes::AbstractString="")
+function EcologicalInterfaces.effective_size(
+        def::HaplodiploidEffectiveSize,
+        N_females::Real, N_males::Real;
+        scope::Symbol = :local,
+        timescale::Symbol = :contemporary,
+        source::Symbol = :analytical, ploidy::Int = 2,
+        notes::AbstractString = ""
+    )
     nf = _check_nonnegative(N_females, :N_females)
     nm = _check_nonnegative(N_males, :N_males)
     p = _check_ploidy(ploidy)
     p == 2 ||
-        throw(EffectiveSizeDomainError(:ploidy, ploidy,
-                                       "HaplodiploidEffectiveSize uses autosomal-equivalent ploidy = 2 (drift rate 1 / (2 N_e))"))
+        throw(
+        EffectiveSizeDomainError(
+            :ploidy, ploidy,
+            "HaplodiploidEffectiveSize uses autosomal-equivalent ploidy = 2 (drift rate 1 / (2 N_e))"
+        )
+    )
     if nf == 0.0 || nm == 0.0
-        return EffectiveSizeEstimate(0.0, NaN, def; scope, timescale, source, ploidy=2,
-                                     notes=isempty(notes) ?
-                                           "zero breeding females or males" : String(notes))
+        return EffectiveSizeEstimate(
+            0.0, NaN, def; scope, timescale, source, ploidy = 2,
+            notes = isempty(notes) ?
+                "zero breeding females or males" : String(notes)
+        )
     end
     ne = (9.0 * nf * nm) / (4.0 * nf + 2.0 * nm)
     ret = max(0.0, 1.0 - 1.0 / (2.0 * ne))
     note = isempty(notes) ?
-           "Wright haplodiploid effective size (N_f=$nf, N_m=$nm, autosomal-equivalent ploidy=2)" :
-           String(notes)
-    return EffectiveSizeEstimate(ne, ret, def; scope, timescale, source, ploidy=2,
-                                 notes=note)
+        "Wright haplodiploid effective size (N_f=$nf, N_m=$nm, autosomal-equivalent ploidy=2)" :
+        String(notes)
+    return EffectiveSizeEstimate(
+        ne, ret, def; scope, timescale, source, ploidy = 2,
+        notes = note
+    )
 end
 
 """
@@ -310,16 +370,26 @@ simulations:
 
 Throws [`EffectiveSizeDomainError`](@ref) if `est.value` is `NaN` or non-positive.
 """
-function effective_size_from_estimate(est::EffectiveSizeEstimate;
-                                      census_size::Union{Nothing,Real}=nothing)
+function effective_size_from_estimate(
+        est::EffectiveSizeEstimate;
+        census_size::Union{Nothing, Real} = nothing
+    )
     (est.value > 0.0 && !isnan(est.value)) ||
-        throw(EffectiveSizeDomainError(:est, est.value,
-                                       "cannot build a closure from undefined or non-positive EffectiveSizeEstimate"))
+        throw(
+        EffectiveSizeDomainError(
+            :est, est.value,
+            "cannot build a closure from undefined or non-positive EffectiveSizeEstimate"
+        )
+    )
     if census_size !== nothing
         nc = _check_positive(census_size, :census_size)
         isfinite(est.value) ||
-            throw(EffectiveSizeDomainError(:est, est.value,
-                                           "cannot compute finite Ne/Nc ratio from infinite Ne estimate"))
+            throw(
+            EffectiveSizeDomainError(
+                :est, est.value,
+                "cannot compute finite Ne/Nc ratio from infinite Ne estimate"
+            )
+        )
         return ProportionalEffectiveSize(est.value / nc)
     end
     return FixedEffectiveSize(est.value)

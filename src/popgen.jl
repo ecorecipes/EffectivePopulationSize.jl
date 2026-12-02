@@ -45,8 +45,10 @@ freedom `df`, and elapsed generations `generations` (Waples 1989, Eq. 16):
 
     ne_ci(F_hat, bias, df, generations; level=0.95, ploidy=2) -> NeConfidenceInterval
 """
-function ne_ci(F_hat::Real, bias::Real, df::Real, generations::Real; level::Real=0.95,
-               ploidy::Int=2)
+function ne_ci(
+        F_hat::Real, bias::Real, df::Real, generations::Real; level::Real = 0.95,
+        ploidy::Int = 2
+    )
     fh = _check_nonnegative(F_hat, :F_hat)
     b = Float64(bias)
     isfinite(b) || throw(EffectiveSizeDomainError(:bias, bias, "must be finite"))
@@ -70,23 +72,37 @@ end
 # 2. Temporal allele-frequency variance N_{e,V}
 # ==============================================================================
 
-function _normalize_locus_freqs(freqs::AbstractVector{<:AbstractVector{<:Real}},
-                                field::Symbol)
+function _normalize_locus_freqs(
+        freqs::AbstractVector{<:AbstractVector{<:Real}},
+        field::Symbol
+    )
     isempty(freqs) &&
         throw(EffectiveSizeDomainError(field, freqs, "must contain at least one locus"))
     out = Vector{Vector{Float64}}(undef, length(freqs))
     for (l, vec) in enumerate(freqs)
         length(vec) >= 2 ||
-            throw(EffectiveSizeDomainError(field, vec,
-                                           "locus $l must have at least 2 allele frequencies"))
+            throw(
+            EffectiveSizeDomainError(
+                field, vec,
+                "locus $l must have at least 2 allele frequencies"
+            )
+        )
         v = Float64.(collect(vec))
         all(x -> isfinite(x) && 0.0 <= x <= 1.0, v) ||
-            throw(EffectiveSizeDomainError(field, v,
-                                           "allele frequencies at locus $l must lie in [0, 1]"))
+            throw(
+            EffectiveSizeDomainError(
+                field, v,
+                "allele frequencies at locus $l must lie in [0, 1]"
+            )
+        )
         s = sum(v)
-        abs(s - 1.0) <= 1e-6 ||
-            throw(EffectiveSizeDomainError(field, v,
-                                           "allele frequencies at locus $l must sum to 1 (got $s)"))
+        abs(s - 1.0) <= 1.0e-6 ||
+            throw(
+            EffectiveSizeDomainError(
+                field, v,
+                "allele frequencies at locus $l must sum to 1 (got $s)"
+            )
+        )
         out[l] = v ./ s
     end
     return out
@@ -101,8 +117,12 @@ function _normalize_sample_sizes(S, n_loci::Int, field::Symbol)
             throw(DimensionMismatch("$field length ($(length(S))) must match number of loci ($n_loci)"))
         return Float64[_check_positive(x, field) for x in S]
     else
-        throw(EffectiveSizeDomainError(field, S,
-                                       "must be a positive Real or vector of Reals"))
+        throw(
+            EffectiveSizeDomainError(
+                field, S,
+                "must be a positive Real or vector of Reals"
+            )
+        )
     end
 end
 
@@ -133,16 +153,18 @@ struct TemporalAlleleSample
     sample_size_t::Vector{Float64}
     generations::Float64
     sampling_plan::Int
-    census_size::Union{Nothing,Float64}
+    census_size::Union{Nothing, Float64}
     ploidy::Int
 end
 
-function TemporalAlleleSample(freqs_0::AbstractVector{<:AbstractVector{<:Real}},
-                              freqs_t::AbstractVector{<:AbstractVector{<:Real}},
-                              sample_size_0, sample_size_t, generations::Real;
-                              sampling_plan::Integer=2,
-                              census_size::Union{Nothing,Real}=nothing,
-                              ploidy::Integer=2)
+function TemporalAlleleSample(
+        freqs_0::AbstractVector{<:AbstractVector{<:Real}},
+        freqs_t::AbstractVector{<:AbstractVector{<:Real}},
+        sample_size_0, sample_size_t, generations::Real;
+        sampling_plan::Integer = 2,
+        census_size::Union{Nothing, Real} = nothing,
+        ploidy::Integer = 2
+    )
     f0 = _normalize_locus_freqs(freqs_0, :freqs_0)
     ft = _normalize_locus_freqs(freqs_t, :freqs_t)
     n_loci = length(f0)
@@ -160,21 +182,29 @@ function TemporalAlleleSample(freqs_0::AbstractVector{<:AbstractVector{<:Real}},
         throw(EffectiveSizeDomainError(:sampling_plan, sampling_plan, "must be 1 or 2"))
     nc = census_size === nothing ? nothing : _check_positive(census_size, :census_size)
     if plan == 1 && nc === nothing
-        throw(EffectiveSizeDomainError(:census_size, census_size,
-                                       "Plan I temporal sampling requires a positive `census_size`"))
+        throw(
+            EffectiveSizeDomainError(
+                :census_size, census_size,
+                "Plan I temporal sampling requires a positive `census_size`"
+            )
+        )
     end
     p = _check_ploidy(ploidy)
     return TemporalAlleleSample(f0, ft, s0, st, t, plan, nc, p)
 end
 
-function TemporalAlleleSample(p0::AbstractVector{<:Real}, pt::AbstractVector{<:Real},
-                              sample_size_0, sample_size_t, generations::Real; kwargs...)
+function TemporalAlleleSample(
+        p0::AbstractVector{<:Real}, pt::AbstractVector{<:Real},
+        sample_size_0, sample_size_t, generations::Real; kwargs...
+    )
     length(p0) == length(pt) ||
         throw(DimensionMismatch("p0 ($(length(p0))) and pt ($(length(pt))) must have equal length"))
     f0 = [Float64[Float64(p), 1.0 - Float64(p)] for p in p0]
     ft = [Float64[Float64(p), 1.0 - Float64(p)] for p in pt]
-    return TemporalAlleleSample(f0, ft, sample_size_0, sample_size_t, generations;
-                                kwargs...)
+    return TemporalAlleleSample(
+        f0, ft, sample_size_0, sample_size_t, generations;
+        kwargs...
+    )
 end
 
 """
@@ -215,15 +245,33 @@ Set `exact_drift = true` to invert the exact multi-generation drift equation
 ``1 - F' = (1 - 1 / (\\text{ploidy} \\cdot N_e))^t`` rather than the standard small-drift
 linearisation ``N_e = t / (\\text{ploidy} \\cdot F')``.
 """
-function temporal_ne(sample::TemporalAlleleSample; method::Symbol=:jorde_ryman,
-                     level::Real=0.95, exact_drift::Bool=false, scope::Symbol=:local)
+function temporal_ne(
+        sample::TemporalAlleleSample; method::Symbol = :jorde_ryman,
+        level::Real = 0.95, exact_drift::Bool = false, scope::Symbol = :local
+    )
     method in (:jorde_ryman, :nei_tajima, :pollak) ||
-        throw(EffectiveSizeDomainError(:method, method,
-                                       "must be :jorde_ryman, :nei_tajima, or :pollak"))
+        throw(
+        EffectiveSizeDomainError(
+            :method, method,
+            "must be :jorde_ryman, :nei_tajima, or :pollak"
+        )
+    )
     c = _check_conf_level(level)
     p = sample.ploidy
     t = sample.generations
-    plan_corr = sample.sampling_plan == 1 ? (2.0 / (p * sample.census_size)) : 0.0
+    nc = sample.census_size
+    plan_corr = if sample.sampling_plan == 1
+        nc === nothing &&
+            throw(
+            EffectiveSizeDomainError(
+                :census_size, nothing,
+                "Plan I temporal sampling requires a positive `census_size`"
+            )
+        )
+        2.0 / (p * nc)
+    else
+        0.0
+    end
 
     df_total = 0.0
     n_used = 0
@@ -270,13 +318,17 @@ function temporal_ne(sample::TemporalAlleleSample; method::Symbol=:jorde_ryman,
             bias_num += den * fs_bias
         end
         if n_used == 0 || w_sum <= 0.0
-            est = EffectiveSizeEstimate(NaN, NaN, VarianceEffectiveSize(); scope,
-                                        timescale=:contemporary, source=:estimated,
-                                        ploidy=p,
-                                        notes="no polymorphic loci in temporal sample")
+            est = EffectiveSizeEstimate(
+                NaN, NaN, VarianceEffectiveSize(); scope,
+                timescale = :contemporary, source = :estimated,
+                ploidy = p,
+                notes = "no polymorphic loci in temporal sample"
+            )
             ci = NeConfidenceInterval(NaN, NaN, c, :chi_squared)
-            return TemporalNeResult(est, NaN, NaN, ci, 0.0, 0, method,
-                                    sample.sampling_plan, t)
+            return TemporalNeResult(
+                est, NaN, NaN, ci, 0.0, 0, method,
+                sample.sampling_plan, t
+            )
         end
         F_hat = fs_raw_num / w_sum
         F_prime = fs_prime_num / w_sum
@@ -313,13 +365,17 @@ function temporal_ne(sample::TemporalAlleleSample; method::Symbol=:jorde_ryman,
             b_num += df_l * bl
         end
         if n_used == 0 || df_total <= 0.0
-            est = EffectiveSizeEstimate(NaN, NaN, VarianceEffectiveSize(); scope,
-                                        timescale=:contemporary, source=:estimated,
-                                        ploidy=p,
-                                        notes="no polymorphic loci in temporal sample")
+            est = EffectiveSizeEstimate(
+                NaN, NaN, VarianceEffectiveSize(); scope,
+                timescale = :contemporary, source = :estimated,
+                ploidy = p,
+                notes = "no polymorphic loci in temporal sample"
+            )
             ci = NeConfidenceInterval(NaN, NaN, c, :chi_squared)
-            return TemporalNeResult(est, NaN, NaN, ci, 0.0, 0, method,
-                                    sample.sampling_plan, t)
+            return TemporalNeResult(
+                est, NaN, NaN, ci, 0.0, 0, method,
+                sample.sampling_plan, t
+            )
         end
         F_hat = f_num / df_total
         bias_eff = b_num / df_total
@@ -336,20 +392,26 @@ function temporal_ne(sample::TemporalAlleleSample; method::Symbol=:jorde_ryman,
     end
     ret = isinf(ne_val) ? 1.0 : max(0.0, 1.0 - 1.0 / (p * ne_val))
     note = F_prime <= 0.0 ?
-           "sampling variance exceeds or equals observed temporal variance (F' <= 0); Ne estimate is Inf" :
-           "temporal $(method) Plan $(sample.sampling_plan) estimate across $(n_used) loci (t=$(t))"
-    est = EffectiveSizeEstimate(ne_val, ret, VarianceEffectiveSize(); scope,
-                                timescale=:contemporary, source=:estimated, ploidy=p,
-                                notes=note)
-    ci = ne_ci(max(0.0, F_hat), bias_eff, df_total, t; level=c, ploidy=p)
-    return TemporalNeResult(est, F_hat, F_prime, ci, df_total, n_used, method,
-                            sample.sampling_plan, t)
+        "sampling variance exceeds or equals observed temporal variance (F' <= 0); Ne estimate is Inf" :
+        "temporal $(method) Plan $(sample.sampling_plan) estimate across $(n_used) loci (t=$(t))"
+    est = EffectiveSizeEstimate(
+        ne_val, ret, VarianceEffectiveSize(); scope,
+        timescale = :contemporary, source = :estimated, ploidy = p,
+        notes = note
+    )
+    ci = ne_ci(max(0.0, F_hat), bias_eff, df_total, t; level = c, ploidy = p)
+    return TemporalNeResult(
+        est, F_hat, F_prime, ci, df_total, n_used, method,
+        sample.sampling_plan, t
+    )
 end
 
-function EcologicalInterfaces.effective_size(::VarianceEffectiveSize,
-                                             sample::TemporalAlleleSample;
-                                             method::Symbol=:jorde_ryman, level::Real=0.95,
-                                             exact_drift::Bool=false, scope::Symbol=:local)
+function EcologicalInterfaces.effective_size(
+        ::VarianceEffectiveSize,
+        sample::TemporalAlleleSample;
+        method::Symbol = :jorde_ryman, level::Real = 0.95,
+        exact_drift::Bool = false, scope::Symbol = :local
+    )
     return temporal_ne(sample; method, level, exact_drift, scope).estimate
 end
 
@@ -367,19 +429,31 @@ Accepts matrices of integers (`0, 1, 2`), `Union{Missing,Integer}`, or floating-
 matrices where `NaN` or negative values are converted to `missing`.
 """
 struct GenotypeMatrix
-    genotypes::Matrix{Union{Missing,Int8}}
+    genotypes::Matrix{Union{Missing, Int8}}
     locus_names::Vector{Symbol}
 end
 
-function GenotypeMatrix(G::AbstractMatrix;
-                        locus_names::Union{Nothing,
-                                           AbstractVector{<:Union{Symbol,
-                                                                  AbstractString}}}=nothing)
+function GenotypeMatrix(
+        G::AbstractMatrix;
+        locus_names::Union{
+            Nothing,
+            AbstractVector{
+                <:Union{
+                    Symbol,
+                    AbstractString,
+                },
+            },
+        } = nothing
+    )
     n_ind, n_loci = size(G)
     (n_ind >= 2 && n_loci >= 1) ||
-        throw(EffectiveSizeDomainError(:genotypes, size(G),
-                                       "genotype matrix must have at least 2 individuals and 1 locus"))
-    out = Matrix{Union{Missing,Int8}}(undef, n_ind, n_loci)
+        throw(
+        EffectiveSizeDomainError(
+            :genotypes, size(G),
+            "genotype matrix must have at least 2 individuals and 1 locus"
+        )
+    )
+    out = Matrix{Union{Missing, Int8}}(undef, n_ind, n_loci)
     for j in 1:n_loci, i in 1:n_ind
         v = G[i, j]
         if ismissing(v) || (v isa AbstractFloat && isnan(v))
@@ -387,12 +461,20 @@ function GenotypeMatrix(G::AbstractMatrix;
         elseif v isa Real
             iv = Int(v)
             (iv == 0 || iv == 1 || iv == 2) ||
-                throw(EffectiveSizeDomainError(:genotypes, v,
-                                               "diploid dosages must be 0, 1, 2, or missing"))
+                throw(
+                EffectiveSizeDomainError(
+                    :genotypes, v,
+                    "diploid dosages must be 0, 1, 2, or missing"
+                )
+            )
             out[i, j] = Int8(iv)
         else
-            throw(EffectiveSizeDomainError(:genotypes, v,
-                                           "unsupported genotype entry type $(typeof(v))"))
+            throw(
+                EffectiveSizeDomainError(
+                    :genotypes, v,
+                    "unsupported genotype entry type $(typeof(v))"
+                )
+            )
         end
     end
     names_vec = if locus_names === nothing
@@ -440,27 +522,27 @@ end
 # or Sved/Weir-Hill recombination adjustment for linked loci (c < 0.5).
 function _r2_drift_to_ne(r2_drift::Float64, S::Float64, mating_system::Symbol, c::Float64)
     r2_drift <= 0.0 && return Inf
-    if abs(c - 0.5) < 1e-12
+    if abs(c - 0.5) < 1.0e-12
         if mating_system === :random
             if S >= 30.0
                 disc = (1.0 / 9.0) - 2.76 * r2_drift
                 return disc >= 0.0 ? ((1.0 / 3.0) + sqrt(disc)) / (2.0 * r2_drift) :
-                       1.0 / (3.0 * r2_drift)
+                    1.0 / (3.0 * r2_drift)
             else
                 disc = 0.308^2 - 2.08 * r2_drift
                 return disc >= 0.0 ? (0.308 + sqrt(disc)) / (2.0 * r2_drift) :
-                       1.0 / (3.0 * r2_drift)
+                    1.0 / (3.0 * r2_drift)
             end
         else
             # Monogamy (Waples 2006, Table 1)
             if S >= 30.0
                 disc = (4.0 / 9.0) - 7.2 * r2_drift
                 return disc >= 0.0 ? ((2.0 / 3.0) + sqrt(disc)) / (2.0 * r2_drift) :
-                       2.0 / (3.0 * r2_drift)
+                    2.0 / (3.0 * r2_drift)
             else
                 disc = 0.618^2 - 5.24 * r2_drift
                 return disc >= 0.0 ? (0.618 + sqrt(disc)) / (2.0 * r2_drift) :
-                       2.0 / (3.0 * r2_drift)
+                    2.0 / (3.0 * r2_drift)
             end
         end
     else
@@ -473,7 +555,7 @@ function _r2_drift_to_ne(r2_drift::Float64, S::Float64, mating_system::Symbol, c
 end
 
 # Compute Burrows' composite r^2 (Weir 1979; Waples 2006) for a single pair of loci.
-function _burrows_r2_pair(G::Matrix{Union{Missing,Int8}}, a::Int, b::Int, p_crit::Float64)
+function _burrows_r2_pair(G::Matrix{Union{Missing, Int8}}, a::Int, b::Int, p_crit::Float64)
     n_ind = size(G, 1)
     S = 0
     sum_a = 0.0
@@ -505,7 +587,7 @@ function _burrows_r2_pair(G::Matrix{Union{Missing,Int8}}, a::Int, b::Int, p_crit
     hB = hom2_b / Sf
     DA = pA * (1.0 - pA) + (hA - pA * pA)
     DB = pB * (1.0 - pB) + (hB - pB * pB)
-    (DA > 1e-12 && DB > 1e-12) || return (NaN, 0)
+    (DA > 1.0e-12 && DB > 1.0e-12) || return (NaN, 0)
     # Weir (1979) composite Delta_AB with S / (S - 1) factor matching Waples (2006)
     delta_AB = (Sf / (Sf - 1.0)) * (sum_ab / (2.0 * Sf) - 2.0 * pA * pB)
     r2 = (delta_AB * delta_AB) / (DA * DB)
@@ -530,13 +612,19 @@ disequilibrium using Burrows' composite ``\\hat{r}^2`` and Waples (2006) / Waple
   1981 / Waples 2006).
 - `level`: nominal confidence level (default `0.95`).
 """
-function ld_ne(gm::GenotypeMatrix; p_crit::Real=0.02, mating_system::Symbol=:random,
-               recombination_rate::Real=0.5, ci_method::Symbol=:jackknife,
-               level::Real=0.95, scope::Symbol=:local)
+function ld_ne(
+        gm::GenotypeMatrix; p_crit::Real = 0.02, mating_system::Symbol = :random,
+        recombination_rate::Real = 0.5, ci_method::Symbol = :jackknife,
+        level::Real = 0.95, scope::Symbol = :local
+    )
     def = LinkageDisequilibriumEffectiveSize(; mating_system, p_crit, recombination_rate)
     ci_method in (:jackknife, :parametric) ||
-        throw(EffectiveSizeDomainError(:ci_method, ci_method,
-                                       "must be :jackknife or :parametric"))
+        throw(
+        EffectiveSizeDomainError(
+            :ci_method, ci_method,
+            "must be :jackknife or :parametric"
+        )
+    )
     c_lev = _check_conf_level(level)
 
     G = gm.genotypes
@@ -564,12 +652,16 @@ function ld_ne(gm::GenotypeMatrix; p_crit::Real=0.02, mating_system::Symbol=:ran
 
     m = length(keep_loci)
     if m < 2
-        est = EffectiveSizeEstimate(NaN, NaN, def; scope, timescale=:contemporary,
-                                    source=:estimated, ploidy=2,
-                                    notes="fewer than 2 polymorphic loci passing p_crit=$(def.p_crit)")
-        return LDNeResult(est, NaN, NaN, NaN,
-                          NeConfidenceInterval(NaN, NaN, c_lev, ci_method), 0, m, 0.0,
-                          def.mating_system)
+        est = EffectiveSizeEstimate(
+            NaN, NaN, def; scope, timescale = :contemporary,
+            source = :estimated, ploidy = 2,
+            notes = "fewer than 2 polymorphic loci passing p_crit=$(def.p_crit)"
+        )
+        return LDNeResult(
+            est, NaN, NaN, NaN,
+            NeConfidenceInterval(NaN, NaN, c_lev, ci_method), 0, m, 0.0,
+            def.mating_system
+        )
     end
 
     # Store per-pair r2, bias, and sample size along with locus indices for jackknife
@@ -595,12 +687,16 @@ function ld_ne(gm::GenotypeMatrix; p_crit::Real=0.02, mating_system::Symbol=:ran
 
     n_pairs = length(pair_r2)
     if n_pairs == 0
-        est = EffectiveSizeEstimate(NaN, NaN, def; scope, timescale=:contemporary,
-                                    source=:estimated, ploidy=2,
-                                    notes="no valid locus pairs after filtering")
-        return LDNeResult(est, NaN, NaN, NaN,
-                          NeConfidenceInterval(NaN, NaN, c_lev, ci_method), 0, 0, 0.0,
-                          def.mating_system)
+        est = EffectiveSizeEstimate(
+            NaN, NaN, def; scope, timescale = :contemporary,
+            source = :estimated, ploidy = 2,
+            notes = "no valid locus pairs after filtering"
+        )
+        return LDNeResult(
+            est, NaN, NaN, NaN,
+            NeConfidenceInterval(NaN, NaN, c_lev, ci_method), 0, 0, 0.0,
+            def.mating_system
+        )
     end
 
     # Weight pairs by sample size S_pair (Waples & Do 2008)
@@ -641,10 +737,14 @@ function ld_ne(gm::GenotypeMatrix; p_crit::Real=0.02, mating_system::Symbol=:ran
             t_crit = quantile(TDist(nj - 1), 1.0 - (1.0 - c_lev) / 2.0)
             r2_d_low = r2_drift - t_crit * jk_se
             r2_d_high = r2_drift + t_crit * jk_se
-            ne_low = _r2_drift_to_ne(r2_d_high, S_harm, def.mating_system,
-                                     def.recombination_rate)
-            ne_high = _r2_drift_to_ne(r2_d_low, S_harm, def.mating_system,
-                                      def.recombination_rate)
+            ne_low = _r2_drift_to_ne(
+                r2_d_high, S_harm, def.mating_system,
+                def.recombination_rate
+            )
+            ne_high = _r2_drift_to_ne(
+                r2_d_low, S_harm, def.mating_system,
+                def.recombination_rate
+            )
             NeConfidenceInterval(ne_low, ne_high, c_lev, :jackknife)
         else
             used_ci_method = :parametric
@@ -652,10 +752,14 @@ function ld_ne(gm::GenotypeMatrix; p_crit::Real=0.02, mating_system::Symbol=:ran
             nu = Float64(n_pairs)
             r2_low = (nu * r2_hat) / quantile(Chisq(nu), 1.0 - alpha / 2.0)
             r2_high = (nu * r2_hat) / quantile(Chisq(nu), alpha / 2.0)
-            ne_low = _r2_drift_to_ne(r2_high - r2_exp, S_harm, def.mating_system,
-                                     def.recombination_rate)
-            ne_high = _r2_drift_to_ne(r2_low - r2_exp, S_harm, def.mating_system,
-                                      def.recombination_rate)
+            ne_low = _r2_drift_to_ne(
+                r2_high - r2_exp, S_harm, def.mating_system,
+                def.recombination_rate
+            )
+            ne_high = _r2_drift_to_ne(
+                r2_low - r2_exp, S_harm, def.mating_system,
+                def.recombination_rate
+            )
             NeConfidenceInterval(ne_low, ne_high, c_lev, :parametric)
         end
     else
@@ -663,29 +767,41 @@ function ld_ne(gm::GenotypeMatrix; p_crit::Real=0.02, mating_system::Symbol=:ran
         nu = Float64(n_pairs)
         r2_low = (nu * r2_hat) / quantile(Chisq(nu), 1.0 - alpha / 2.0)
         r2_high = (nu * r2_hat) / quantile(Chisq(nu), alpha / 2.0)
-        ne_low = _r2_drift_to_ne(r2_high - r2_exp, S_harm, def.mating_system,
-                                 def.recombination_rate)
-        ne_high = _r2_drift_to_ne(r2_low - r2_exp, S_harm, def.mating_system,
-                                  def.recombination_rate)
+        ne_low = _r2_drift_to_ne(
+            r2_high - r2_exp, S_harm, def.mating_system,
+            def.recombination_rate
+        )
+        ne_high = _r2_drift_to_ne(
+            r2_low - r2_exp, S_harm, def.mating_system,
+            def.recombination_rate
+        )
         NeConfidenceInterval(ne_low, ne_high, c_lev, :parametric)
     end
 
     note = r2_drift <= 0.0 ?
-           "sampling disequilibrium exceeds observed r^2 (r2_drift <= 0); LD Ne estimate is Inf" :
-           "Waples-Do LD Ne ($(def.mating_system), $(n_pairs) pairs across $(m) loci, p_crit=$(def.p_crit))"
-    est = EffectiveSizeEstimate(ne_val, ret, def; scope, timescale=:contemporary,
-                                source=:estimated, ploidy=2, notes=note)
-    return LDNeResult(est, r2_hat, r2_exp, r2_drift, ci, n_pairs, m, S_harm,
-                      def.mating_system)
+        "sampling disequilibrium exceeds observed r^2 (r2_drift <= 0); LD Ne estimate is Inf" :
+        "Waples-Do LD Ne ($(def.mating_system), $(n_pairs) pairs across $(m) loci, p_crit=$(def.p_crit))"
+    est = EffectiveSizeEstimate(
+        ne_val, ret, def; scope, timescale = :contemporary,
+        source = :estimated, ploidy = 2, notes = note
+    )
+    return LDNeResult(
+        est, r2_hat, r2_exp, r2_drift, ci, n_pairs, m, S_harm,
+        def.mating_system
+    )
 end
 
-function EcologicalInterfaces.effective_size(def::LinkageDisequilibriumEffectiveSize,
-                                             gm::GenotypeMatrix;
-                                             ci_method::Symbol=:jackknife,
-                                             level::Real=0.95, scope::Symbol=:local)
-    return ld_ne(gm; p_crit=def.p_crit, mating_system=def.mating_system,
-                 recombination_rate=def.recombination_rate, ci_method, level,
-                 scope).estimate
+function EcologicalInterfaces.effective_size(
+        def::LinkageDisequilibriumEffectiveSize,
+        gm::GenotypeMatrix;
+        ci_method::Symbol = :jackknife,
+        level::Real = 0.95, scope::Symbol = :local
+    )
+    return ld_ne(
+        gm; p_crit = def.p_crit, mating_system = def.mating_system,
+        recombination_rate = def.recombination_rate, ci_method, level,
+        scope
+    ).estimate
 end
 
 # ==============================================================================
@@ -712,9 +828,11 @@ struct PedigreeData
     dam_idx::Vector{Int}
 end
 
-function PedigreeData(id::AbstractVector{<:Integer}, sire::AbstractVector{<:Integer},
-                      dam::AbstractVector{<:Integer};
-                      generation::Union{Nothing,AbstractVector{<:Integer}}=nothing)
+function PedigreeData(
+        id::AbstractVector{<:Integer}, sire::AbstractVector{<:Integer},
+        dam::AbstractVector{<:Integer};
+        generation::Union{Nothing, AbstractVector{<:Integer}} = nothing
+    )
     n = length(id)
     (n >= 1 && length(sire) == n && length(dam) == n) ||
         throw(DimensionMismatch("id, sire, and dam must have identical positive lengths"))
@@ -722,7 +840,7 @@ function PedigreeData(id::AbstractVector{<:Integer}, sire::AbstractVector{<:Inte
     sires = Int.(collect(sire))
     dams = Int.(collect(dam))
 
-    id_to_idx = Dict{Int,Int}()
+    id_to_idx = Dict{Int, Int}()
     for (i, x) in enumerate(ids)
         x > 0 || throw(EffectiveSizeDomainError(:id, x, "individual ids must be positive"))
         haskey(id_to_idx, x) &&
@@ -739,20 +857,32 @@ function PedigreeData(id::AbstractVector{<:Integer}, sire::AbstractVector{<:Inte
         d = dams[i]
         if s != 0
             haskey(id_to_idx, s) ||
-                throw(EffectiveSizeDomainError(:sire, s,
-                                               "sire id $s for individual $(ids[i]) not found"))
+                throw(
+                EffectiveSizeDomainError(
+                    :sire, s,
+                    "sire id $s for individual $(ids[i]) not found"
+                )
+            )
             si = id_to_idx[s]
             si == i &&
-                throw(EffectiveSizeDomainError(:sire, s,
-                                               "individual cannot be its own sire"))
+                throw(
+                EffectiveSizeDomainError(
+                    :sire, s,
+                    "individual cannot be its own sire"
+                )
+            )
             sire_idx[i] = si
             push!(children[si], i)
             indeg[i] += 1
         end
         if d != 0
             haskey(id_to_idx, d) ||
-                throw(EffectiveSizeDomainError(:dam, d,
-                                               "dam id $d for individual $(ids[i]) not found"))
+                throw(
+                EffectiveSizeDomainError(
+                    :dam, d,
+                    "dam id $d for individual $(ids[i]) not found"
+                )
+            )
             di = id_to_idx[d]
             di == i &&
                 throw(EffectiveSizeDomainError(:dam, d, "individual cannot be its own dam"))
@@ -779,8 +909,12 @@ function PedigreeData(id::AbstractVector{<:Integer}, sire::AbstractVector{<:Inte
         end
     end
     length(topo) == n ||
-        throw(EffectiveSizeDomainError(:pedigree, ids,
-                                       "pedigree contains a cycle (invalid ancestry)"))
+        throw(
+        EffectiveSizeDomainError(
+            :pedigree, ids,
+            "pedigree contains a cycle (invalid ancestry)"
+        )
+    )
 
     gen = if generation === nothing
         g = zeros(Int, n)
@@ -855,8 +989,12 @@ Compute the per-generation rate of inbreeding ``\\Delta F``.
 """
 function inbreeding_rate(F_series::AbstractVector{<:Real})
     length(F_series) >= 2 ||
-        throw(EffectiveSizeDomainError(:F_series, F_series,
-                                       "at least 2 generations are required to compute inbreeding rate"))
+        throw(
+        EffectiveSizeDomainError(
+            :F_series, F_series,
+            "at least 2 generations are required to compute inbreeding rate"
+        )
+    )
     F0 = _check_probability(F_series[1], :F_0)
     FT = _check_probability(F_series[end], :F_T)
     T = Float64(length(F_series) - 1)
@@ -891,33 +1029,43 @@ Summary of pedigree coancestry, individual inbreeding coefficients, inbreeding r
 struct PedigreeInbreedingResult
     inbreeding::Vector{Float64}
     kinship::Matrix{Float64}
-    mean_inbreeding_by_generation::Vector{Pair{Int,Float64}}
+    mean_inbreeding_by_generation::Vector{Pair{Int, Float64}}
     delta_F::Float64
     estimate::EffectiveSizeEstimate{InbreedingEffectiveSize}
 end
 
-function EcologicalInterfaces.effective_size(def::InbreedingEffectiveSize,
-                                             ped::PedigreeData; scope::Symbol=:local,
-                                             ploidy::Int=2)
+function EcologicalInterfaces.effective_size(
+        def::InbreedingEffectiveSize,
+        ped::PedigreeData; scope::Symbol = :local,
+        ploidy::Int = 2
+    )
     p = _check_ploidy(ploidy)
     dF = inbreeding_rate(ped)
     if isnan(dF)
-        return EffectiveSizeEstimate(NaN, NaN, def; scope, timescale=:multi_generation,
-                                     source=:estimated, ploidy=p,
-                                     notes="pedigree spans fewer than 2 distinct generations or F_0 == 1")
+        return EffectiveSizeEstimate(
+            NaN, NaN, def; scope, timescale = :multi_generation,
+            source = :estimated, ploidy = p,
+            notes = "pedigree spans fewer than 2 distinct generations or F_0 == 1"
+        )
     elseif dF == 0.0
-        return EffectiveSizeEstimate(Inf, 1.0, def; scope, timescale=:multi_generation,
-                                     source=:estimated, ploidy=p,
-                                     notes="zero pedigree inbreeding increment")
+        return EffectiveSizeEstimate(
+            Inf, 1.0, def; scope, timescale = :multi_generation,
+            source = :estimated, ploidy = p,
+            notes = "zero pedigree inbreeding increment"
+        )
     elseif dF < 0.0
-        return EffectiveSizeEstimate(NaN, 1.0 - dF, def; scope, timescale=:multi_generation,
-                                     source=:estimated, ploidy=p,
-                                     notes="pedigree inbreeding decreased (Delta F < 0); positive N_{e,I} undefined")
+        return EffectiveSizeEstimate(
+            NaN, 1.0 - dF, def; scope, timescale = :multi_generation,
+            source = :estimated, ploidy = p,
+            notes = "pedigree inbreeding decreased (Delta F < 0); positive N_{e,I} undefined"
+        )
     end
     ne = 1.0 / (p * dF)
-    return EffectiveSizeEstimate(ne, 1.0 - dF, def; scope, timescale=:multi_generation,
-                                 source=:estimated, ploidy=p,
-                                 notes="exact tabular Wright-Malecot pedigree N_{e,I}")
+    return EffectiveSizeEstimate(
+        ne, 1.0 - dF, def; scope, timescale = :multi_generation,
+        source = :estimated, ploidy = p,
+        notes = "exact tabular Wright-Malecot pedigree N_{e,I}"
+    )
 end
 
 """
@@ -929,11 +1077,17 @@ Typed multi-generation inbreeding trajectory ``F_0, F_1, \\dots, F_T`` for dispa
 struct InbreedingSeries
     values::Vector{Float64}
     generations::Vector{Float64}
-    function InbreedingSeries(values::AbstractVector{<:Real};
-                              generations::Union{Nothing,AbstractVector{<:Real}}=nothing)
+    function InbreedingSeries(
+            values::AbstractVector{<:Real};
+            generations::Union{Nothing, AbstractVector{<:Real}} = nothing
+        )
         length(values) >= 2 ||
-            throw(EffectiveSizeDomainError(:values, values,
-                                           "InbreedingSeries requires at least 2 generations"))
+            throw(
+            EffectiveSizeDomainError(
+                :values, values,
+                "InbreedingSeries requires at least 2 generations"
+            )
+        )
         vals = Float64[_check_probability(x, :values) for x in values]
         gens = if generations === nothing
             Float64[Float64(i - 1) for i in eachindex(vals)]
@@ -942,41 +1096,55 @@ struct InbreedingSeries
                 throw(DimensionMismatch("generations length ($(length(generations))) must match values length ($(length(vals)))"))
             g = Float64.(collect(generations))
             all(diff(g) .> 0.0) ||
-                throw(EffectiveSizeDomainError(:generations, generations,
-                                               "generations must be strictly increasing"))
+                throw(
+                EffectiveSizeDomainError(
+                    :generations, generations,
+                    "generations must be strictly increasing"
+                )
+            )
             g
         end
         return new(vals, gens)
     end
 end
 
-function EcologicalInterfaces.effective_size(def::InbreedingEffectiveSize,
-                                             series::InbreedingSeries;
-                                             scope::Symbol=:local, ploidy::Int=2,
-                                             source::Symbol=:estimated)
+function EcologicalInterfaces.effective_size(
+        def::InbreedingEffectiveSize,
+        series::InbreedingSeries;
+        scope::Symbol = :local, ploidy::Int = 2,
+        source::Symbol = :estimated
+    )
     p = _check_ploidy(ploidy)
     dt = series.generations[end] - series.generations[1]
     F0 = series.values[1]
     FT = series.values[end]
     if F0 >= 1.0
-        return EffectiveSizeEstimate(NaN, NaN, def; scope, timescale=:multi_generation,
-                                     source, ploidy=p,
-                                     notes="initial inbreeding F_0 == 1; N_{e,I} undefined")
+        return EffectiveSizeEstimate(
+            NaN, NaN, def; scope, timescale = :multi_generation,
+            source, ploidy = p,
+            notes = "initial inbreeding F_0 == 1; N_{e,I} undefined"
+        )
     end
     ratio = (1.0 - FT) / (1.0 - F0)
     per_gen_ret = ratio <= 0.0 ? 0.0 : ratio^(1.0 / dt)
     dF = 1.0 - per_gen_ret
     if dF == 0.0
-        return EffectiveSizeEstimate(Inf, 1.0, def; scope, timescale=:multi_generation,
-                                     source, ploidy=p, notes="zero inbreeding increment")
+        return EffectiveSizeEstimate(
+            Inf, 1.0, def; scope, timescale = :multi_generation,
+            source, ploidy = p, notes = "zero inbreeding increment"
+        )
     elseif dF < 0.0
-        return EffectiveSizeEstimate(NaN, per_gen_ret, def; scope,
-                                     timescale=:multi_generation, source, ploidy=p,
-                                     notes="inbreeding decreased (Delta F < 0); positive N_{e,I} undefined")
+        return EffectiveSizeEstimate(
+            NaN, per_gen_ret, def; scope,
+            timescale = :multi_generation, source, ploidy = p,
+            notes = "inbreeding decreased (Delta F < 0); positive N_{e,I} undefined"
+        )
     end
-    return EffectiveSizeEstimate(1.0 / (p * dF), per_gen_ret, def; scope,
-                                 timescale=:multi_generation, source, ploidy=p,
-                                 notes="multi-generation inbreeding trajectory N_{e,I}")
+    return EffectiveSizeEstimate(
+        1.0 / (p * dF), per_gen_ret, def; scope,
+        timescale = :multi_generation, source, ploidy = p,
+        notes = "multi-generation inbreeding trajectory N_{e,I}"
+    )
 end
 
 """
@@ -993,8 +1161,10 @@ genotype dosages `gm`:
 with missing entries centred to `0`. Optional `allele_freqs` supplies reference-population
 allele frequencies; otherwise sample allele frequencies are computed from `gm`.
 """
-function vanraden_grm(gm::GenotypeMatrix;
-                      allele_freqs::Union{Nothing,AbstractVector{<:Real}}=nothing)
+function vanraden_grm(
+        gm::GenotypeMatrix;
+        allele_freqs::Union{Nothing, AbstractVector{<:Real}} = nothing
+    )
     G = gm.genotypes
     n_ind, n_loci = size(G)
     p = Vector{Float64}(undef, n_loci)
@@ -1021,8 +1191,12 @@ function vanraden_grm(gm::GenotypeMatrix;
 
     denom = 2.0 * sum(pj * (1.0 - pj) for pj in p)
     denom > 0.0 ||
-        throw(EffectiveSizeDomainError(:genotypes, gm,
-                                       "no polymorphic loci available to compute VanRaden GRM"))
+        throw(
+        EffectiveSizeDomainError(
+            :genotypes, gm,
+            "no polymorphic loci available to compute VanRaden GRM"
+        )
+    )
     Z = zeros(Float64, n_ind, n_loci)
     @inbounds for j in 1:n_loci
         two_p = 2.0 * p[j]
@@ -1054,11 +1228,17 @@ function genomic_inbreeding(grm::AbstractMatrix{<:Real})
     return Float64[Float64(grm[i, i]) - 1.0 for i in 1:n]
 end
 
-function genomic_inbreeding(gm::GenotypeMatrix; method::Symbol=:vanraden,
-                            allele_freqs::Union{Nothing,AbstractVector{<:Real}}=nothing)
+function genomic_inbreeding(
+        gm::GenotypeMatrix; method::Symbol = :vanraden,
+        allele_freqs::Union{Nothing, AbstractVector{<:Real}} = nothing
+    )
     method in (:vanraden, :excess_homozygosity) ||
-        throw(EffectiveSizeDomainError(:method, method,
-                                       "must be :vanraden or :excess_homozygosity"))
+        throw(
+        EffectiveSizeDomainError(
+            :method, method,
+            "must be :vanraden or :excess_homozygosity"
+        )
+    )
     if method === :vanraden
         return genomic_inbreeding(vanraden_grm(gm; allele_freqs))
     end
@@ -1114,14 +1294,20 @@ function rohs_inbreeding(roh_lengths::AbstractVector{<:Real}, genome_length::Rea
     for len in roh_lengths
         total += _check_nonnegative(len, :roh_lengths)
     end
-    total <= L_gen * (1.0 + 1e-9) ||
-        throw(EffectiveSizeDomainError(:roh_lengths, total,
-                                       "total ROH length exceeds genome_length ($L_gen)"))
+    total <= L_gen * (1.0 + 1.0e-9) ||
+        throw(
+        EffectiveSizeDomainError(
+            :roh_lengths, total,
+            "total ROH length exceeds genome_length ($L_gen)"
+        )
+    )
     return clamp(total / L_gen, 0.0, 1.0)
 end
 
-function rohs_inbreeding(individual_rohs::AbstractVector{<:AbstractVector{<:Real}},
-                         genome_length::Real)
+function rohs_inbreeding(
+        individual_rohs::AbstractVector{<:AbstractVector{<:Real}},
+        genome_length::Real
+    )
     return Float64[rohs_inbreeding(r, genome_length) for r in individual_rohs]
 end
 
@@ -1144,55 +1330,73 @@ end
 
 genomic_inbreeding(grm::GenomicRelationshipMatrix) = genomic_inbreeding(grm.matrix)
 
-function _grm_temporal_ne(def::InbreedingEffectiveSize, grm_0::AbstractMatrix{<:Real},
-                          grm_t::AbstractMatrix{<:Real}, generations::Real, scope::Symbol,
-                          ploidy::Int)
+function _grm_temporal_ne(
+        def::InbreedingEffectiveSize, grm_0::AbstractMatrix{<:Real},
+        grm_t::AbstractMatrix{<:Real}, generations::Real, scope::Symbol,
+        ploidy::Int
+    )
     t = _check_positive(generations, :generations)
     p = _check_ploidy(ploidy)
     F0 = mean(genomic_inbreeding(grm_0))
     Ft = mean(genomic_inbreeding(grm_t))
     if F0 >= 1.0
-        return EffectiveSizeEstimate(NaN, NaN, def; scope, timescale=:multi_generation,
-                                     source=:estimated, ploidy=p,
-                                     notes="initial mean genomic inbreeding >= 1")
+        return EffectiveSizeEstimate(
+            NaN, NaN, def; scope, timescale = :multi_generation,
+            source = :estimated, ploidy = p,
+            notes = "initial mean genomic inbreeding >= 1"
+        )
     end
     ratio = (1.0 - Ft) / (1.0 - F0)
     if ratio <= 0.0
-        return EffectiveSizeEstimate(NaN, 0.0, def; scope, timescale=:multi_generation,
-                                     source=:estimated, ploidy=p,
-                                     notes="terminal mean genomic inbreeding >= 1")
+        return EffectiveSizeEstimate(
+            NaN, 0.0, def; scope, timescale = :multi_generation,
+            source = :estimated, ploidy = p,
+            notes = "terminal mean genomic inbreeding >= 1"
+        )
     end
     per_gen_ret = ratio^(1.0 / t)
     if per_gen_ret > 1.0
-        return EffectiveSizeEstimate(NaN, per_gen_ret, def; scope,
-                                     timescale=:multi_generation, source=:estimated,
-                                     ploidy=p,
-                                     notes="mean genomic inbreeding decreased; positive N_{e,I} undefined")
+        return EffectiveSizeEstimate(
+            NaN, per_gen_ret, def; scope,
+            timescale = :multi_generation, source = :estimated,
+            ploidy = p,
+            notes = "mean genomic inbreeding decreased; positive N_{e,I} undefined"
+        )
     elseif per_gen_ret == 1.0
-        return EffectiveSizeEstimate(Inf, 1.0, def; scope, timescale=:multi_generation,
-                                     source=:estimated, ploidy=p,
-                                     notes="zero genomic inbreeding increment")
+        return EffectiveSizeEstimate(
+            Inf, 1.0, def; scope, timescale = :multi_generation,
+            source = :estimated, ploidy = p,
+            notes = "zero genomic inbreeding increment"
+        )
     end
     ne = 1.0 / (p * (1.0 - per_gen_ret))
-    return EffectiveSizeEstimate(ne, per_gen_ret, def; scope, timescale=:multi_generation,
-                                 source=:estimated, ploidy=p,
-                                 notes="genomic-relatedness N_{e,I} over t=$t generations")
+    return EffectiveSizeEstimate(
+        ne, per_gen_ret, def; scope, timescale = :multi_generation,
+        source = :estimated, ploidy = p,
+        notes = "genomic-relatedness N_{e,I} over t=$t generations"
+    )
 end
 
-function EcologicalInterfaces.effective_size(def::InbreedingEffectiveSize,
-                                             grm_0::GenomicRelationshipMatrix,
-                                             grm_t::GenomicRelationshipMatrix;
-                                             generations::Real=1.0, scope::Symbol=:local,
-                                             ploidy::Int=2)
+function EcologicalInterfaces.effective_size(
+        def::InbreedingEffectiveSize,
+        grm_0::GenomicRelationshipMatrix,
+        grm_t::GenomicRelationshipMatrix;
+        generations::Real = 1.0, scope::Symbol = :local,
+        ploidy::Int = 2
+    )
     return _grm_temporal_ne(def, grm_0.matrix, grm_t.matrix, generations, scope, ploidy)
 end
 
-function EcologicalInterfaces.effective_size(def::InbreedingEffectiveSize,
-                                             gm_0::GenotypeMatrix, gm_t::GenotypeMatrix;
-                                             generations::Real=1.0, scope::Symbol=:local,
-                                             ploidy::Int=2,
-                                             allele_freqs::Union{Nothing,
-                                                                 AbstractVector{<:Real}}=nothing)
+function EcologicalInterfaces.effective_size(
+        def::InbreedingEffectiveSize,
+        gm_0::GenotypeMatrix, gm_t::GenotypeMatrix;
+        generations::Real = 1.0, scope::Symbol = :local,
+        ploidy::Int = 2,
+        allele_freqs::Union{
+            Nothing,
+            AbstractVector{<:Real},
+        } = nothing
+    )
     grm0 = vanraden_grm(gm_0; allele_freqs)
     grmt = vanraden_grm(gm_t; allele_freqs)
     return _grm_temporal_ne(def, grm0, grmt, generations, scope, ploidy)
@@ -1208,13 +1412,15 @@ end
 Return the idealised Wright–Fisher baseline effective size ``N_e = N`` (where variance,
 inbreeding, coalescent, eigenvalue, and additive-variance effective sizes all coincide).
 """
-function wright_fisher_ne(N::Real; ploidy::Int=2, scope::Symbol=:local)
+function wright_fisher_ne(N::Real; ploidy::Int = 2, scope::Symbol = :local)
     Nf = _check_positive(N, :N)
     p = _check_ploidy(ploidy)
     ret = max(0.0, 1.0 - 1.0 / (p * Nf))
-    return EffectiveSizeEstimate(Nf, ret, VarianceEffectiveSize(); scope,
-                                 timescale=:contemporary, source=:analytical, ploidy=p,
-                                 notes="idealised Wright-Fisher baseline (N_e = N)")
+    return EffectiveSizeEstimate(
+        Nf, ret, VarianceEffectiveSize(); scope,
+        timescale = :contemporary, source = :analytical, ploidy = p,
+        notes = "idealised Wright-Fisher baseline (N_e = N)"
+    )
 end
 
 """
@@ -1227,15 +1433,17 @@ Wright's (1931) unequal-sex-ratio effective population size:
 N_e = \\frac{4 N_f N_m}{N_f + N_m}.
 ```
 """
-function sex_ratio_ne(N_females::Real, N_males::Real; ploidy::Int=2, scope::Symbol=:local)
+function sex_ratio_ne(N_females::Real, N_males::Real; ploidy::Int = 2, scope::Symbol = :local)
     nf = _check_positive(N_females, :N_females)
     nm = _check_positive(N_males, :N_males)
     p = _check_ploidy(ploidy)
     ne = (4.0 * nf * nm) / (nf + nm)
     ret = max(0.0, 1.0 - 1.0 / (p * ne))
-    return EffectiveSizeEstimate(ne, ret, InbreedingEffectiveSize(); scope,
-                                 timescale=:contemporary, source=:analytical, ploidy=p,
-                                 notes="Wright unequal sex-ratio correction (N_f=$nf, N_m=$nm)")
+    return EffectiveSizeEstimate(
+        ne, ret, InbreedingEffectiveSize(); scope,
+        timescale = :contemporary, source = :analytical, ploidy = p,
+        notes = "Wright unequal sex-ratio correction (N_f=$nf, N_m=$nm)"
+    )
 end
 
 """
@@ -1250,9 +1458,11 @@ Crow & Denniston (1988) effective population size under non-Poisson variance in 
 - `type = :variance`: ``N_{e,V} = N \\bar{k} / (1 + V_k / \\bar{k})``
   (reflects offspring size ``N_t = N \\bar{k} / 2`` in growing/shrinking populations).
 """
-function family_size_variance_ne(N::Real, k_mean::Real, k_var::Real;
-                                 type::Symbol=:inbreeding, ploidy::Int=2,
-                                 scope::Symbol=:local)
+function family_size_variance_ne(
+        N::Real, k_mean::Real, k_var::Real;
+        type::Symbol = :inbreeding, ploidy::Int = 2,
+        scope::Symbol = :local
+    )
     Nf = _check_positive(N, :N)
     km = _check_positive(k_mean, :k_mean)
     kv = _check_nonnegative(k_var, :k_var)
@@ -1264,15 +1474,19 @@ function family_size_variance_ne(N::Real, k_mean::Real, k_var::Real;
         den = km - 1.0 + kv / km
         ne = (num > 0.0 && den > 0.0) ? num / den : NaN
         ret = (isfinite(ne) && ne > 0.0) ? max(0.0, 1.0 - 1.0 / (p * ne)) : NaN
-        return EffectiveSizeEstimate(ne, ret, InbreedingEffectiveSize(); scope,
-                                     timescale=:contemporary, source=:analytical, ploidy=p,
-                                     notes="Crow-Denniston family-size-variance N_{e,I} (k_bar=$km, V_k=$kv)")
+        return EffectiveSizeEstimate(
+            ne, ret, InbreedingEffectiveSize(); scope,
+            timescale = :contemporary, source = :analytical, ploidy = p,
+            notes = "Crow-Denniston family-size-variance N_{e,I} (k_bar=$km, V_k=$kv)"
+        )
     else
         ne = (Nf * km) / (1.0 + kv / km)
         ret = max(0.0, 1.0 - 1.0 / (p * ne))
-        return EffectiveSizeEstimate(ne, ret, VarianceEffectiveSize(); scope,
-                                     timescale=:contemporary, source=:analytical, ploidy=p,
-                                     notes="Crow-Denniston family-size-variance N_{e,V} (k_bar=$km, V_k=$kv)")
+        return EffectiveSizeEstimate(
+            ne, ret, VarianceEffectiveSize(); scope,
+            timescale = :contemporary, source = :analytical, ploidy = p,
+            notes = "Crow-Denniston family-size-variance N_{e,V} (k_bar=$km, V_k=$kv)"
+        )
     end
 end
 
@@ -1283,23 +1497,31 @@ end
 Separate-sexes Crow & Denniston (1988) effective population size combining sex-specific
 inbreeding or variance effective sizes via ``1 / N_e = 1 / (4 N_{e,f}) + 1 / (4 N_{e,m})``.
 """
-function crow_denniston_ne(N_f::Real, N_m::Real, k_mean_f::Real, k_var_f::Real,
-                           k_mean_m::Real, k_var_m::Real; type::Symbol=:inbreeding,
-                           ploidy::Int=2, scope::Symbol=:local)
+function crow_denniston_ne(
+        N_f::Real, N_m::Real, k_mean_f::Real, k_var_f::Real,
+        k_mean_m::Real, k_var_m::Real; type::Symbol = :inbreeding,
+        ploidy::Int = 2, scope::Symbol = :local
+    )
     est_f = family_size_variance_ne(N_f, k_mean_f, k_var_f; type, ploidy, scope)
     est_m = family_size_variance_ne(N_m, k_mean_m, k_var_m; type, ploidy, scope)
     def = type === :inbreeding ? InbreedingEffectiveSize() : VarianceEffectiveSize()
-    if !(isfinite(est_f.value) && est_f.value > 0.0 && isfinite(est_m.value) &&
-         est_m.value > 0.0)
-        return EffectiveSizeEstimate(NaN, NaN, def; scope, timescale=:contemporary,
-                                     source=:analytical, ploidy,
-                                     notes="sex-specific Crow-Denniston Ne undefined")
+    if !(
+            isfinite(est_f.value) && est_f.value > 0.0 && isfinite(est_m.value) &&
+                est_m.value > 0.0
+        )
+        return EffectiveSizeEstimate(
+            NaN, NaN, def; scope, timescale = :contemporary,
+            source = :analytical, ploidy,
+            notes = "sex-specific Crow-Denniston Ne undefined"
+        )
     end
     ne = 1.0 / (0.25 / est_f.value + 0.25 / est_m.value)
     ret = max(0.0, 1.0 - 1.0 / (ploidy * ne))
-    return EffectiveSizeEstimate(ne, ret, def; scope, timescale=:contemporary,
-                                 source=:analytical, ploidy,
-                                 notes="separate-sexes Crow-Denniston $(type) Ne (Ne_f=$(round(est_f.value; digits=2)), Ne_m=$(round(est_m.value; digits=2)))")
+    return EffectiveSizeEstimate(
+        ne, ret, def; scope, timescale = :contemporary,
+        source = :analytical, ploidy,
+        notes = "separate-sexes Crow-Denniston $(type) Ne (Ne_f=$(round(est_f.value; digits = 2)), Ne_m=$(round(est_m.value; digits = 2)))"
+    )
 end
 
 """
@@ -1319,8 +1541,10 @@ The maximum combined effective size ``N_{e,\\max} = N_{e,c} + N_{e,w}`` occurs a
 threshold [`ryman_laikre_neutral_fraction`](@ref) ``x^* = 2 N_{e,c} / (N_{e,c} + N_{e,w})``
 depresses total ``N_e`` below the unsupplemented wild effective size ``N_{e,w}``.
 """
-function ryman_laikre_ne(x::Real, ne_captive::Real, ne_wild::Real; ploidy::Int=2,
-                         scope::Symbol=:local)
+function ryman_laikre_ne(
+        x::Real, ne_captive::Real, ne_wild::Real; ploidy::Int = 2,
+        scope::Symbol = :local
+    )
     xf = _check_probability(x, :x)
     nc = _check_positive(ne_captive, :ne_captive)
     nw = _check_positive(ne_wild, :ne_wild)
@@ -1329,10 +1553,12 @@ function ryman_laikre_ne(x::Real, ne_captive::Real, ne_wild::Real; ploidy::Int=2
     term_w = xf == 1.0 ? 0.0 : ((1.0 - xf) * (1.0 - xf)) / nw
     ne = 1.0 / (term_c + term_w)
     ret = max(0.0, 1.0 - 1.0 / (p * ne))
-    def = RymanLaikreEffectiveSize(; stocking_fraction=xf, ne_captive=nc, ne_wild=nw)
-    return EffectiveSizeEstimate(ne, ret, def; scope, timescale=:contemporary,
-                                 source=:analytical, ploidy=p,
-                                 notes="Ryman-Laikre supportive breeding Ne (x=$xf, Ne_c=$nc, Ne_w=$nw)")
+    def = RymanLaikreEffectiveSize(; stocking_fraction = xf, ne_captive = nc, ne_wild = nw)
+    return EffectiveSizeEstimate(
+        ne, ret, def; scope, timescale = :contemporary,
+        source = :analytical, ploidy = p,
+        notes = "Ryman-Laikre supportive breeding Ne (x=$xf, Ne_c=$nc, Ne_w=$nw)"
+    )
 end
 
 """
@@ -1372,15 +1598,17 @@ Reported on the standard diploid autosomal-equivalent drift scale (`ploidy = 2`,
 per-generation retention ``1 - 1 / (2 N_e)``). At an equal breeding sex ratio
 ``N_f = N_m = N / 2``, ``N_e = 0.75 N < N``.
 """
-function haplodiploid_ne(N_females::Real, N_males::Real; scope::Symbol=:local)
+function haplodiploid_ne(N_females::Real, N_males::Real; scope::Symbol = :local)
     nf = _check_positive(N_females, :N_females)
     nm = _check_positive(N_males, :N_males)
     ne = (9.0 * nf * nm) / (4.0 * nf + 2.0 * nm)
     ret = max(0.0, 1.0 - 1.0 / (2.0 * ne))
-    def = HaplodiploidEffectiveSize(; female_fraction=nf / (nf + nm))
-    return EffectiveSizeEstimate(ne, ret, def; scope, timescale=:contemporary,
-                                 source=:analytical, ploidy=2,
-                                 notes="Wright haplodiploid effective size (N_f=$nf, N_m=$nm, autosomal-equivalent ploidy=2)")
+    def = HaplodiploidEffectiveSize(; female_fraction = nf / (nf + nm))
+    return EffectiveSizeEstimate(
+        ne, ret, def; scope, timescale = :contemporary,
+        source = :analytical, ploidy = 2,
+        notes = "Wright haplodiploid effective size (N_f=$nf, N_m=$nm, autosomal-equivalent ploidy=2)"
+    )
 end
 
 # ==============================================================================
@@ -1405,11 +1633,17 @@ struct SiteFrequencySpectrum
     folded::Bool
 end
 
-function SiteFrequencySpectrum(counts::AbstractVector{<:Real}, n_samples::Integer;
-                               sequence_length::Real=1.0, folded::Bool=false)
+function SiteFrequencySpectrum(
+        counts::AbstractVector{<:Real}, n_samples::Integer;
+        sequence_length::Real = 1.0, folded::Bool = false
+    )
     n = Int(n_samples)
-    n >= 4 || throw(EffectiveSizeDomainError(:n_samples, n_samples,
-                                             "SFS requires at least 4 sampled chromosomes"))
+    n >= 4 || throw(
+        EffectiveSizeDomainError(
+            :n_samples, n_samples,
+            "SFS requires at least 4 sampled chromosomes"
+        )
+    )
     L = _check_positive(sequence_length, :sequence_length)
     expected_len = folded ? div(n, 2) : (n - 1)
     length(counts) == expected_len ||
@@ -1493,30 +1727,36 @@ function fu_li_diagnostics(sfs::SiteFrequencySpectrum)
     S = sum(sfs.counts)
     eta1 = sfs.folded ? sfs.counts[1] : (sfs.counts[1] + sfs.counts[end])
     if S < 2.0
-        return (; D_star=NaN, F_star=NaN, D_unfolded=NaN, singletons=eta1)
+        return (; D_star = NaN, F_star = NaN, D_unfolded = NaN, singletons = eta1)
     end
     an, bn = _harmonic_sums(n)
     an1 = an + 1.0 / n
     nf = Float64(n)
     cn = 2.0 * (nf * an - 2.0 * (nf - 1.0)) / ((nf - 1.0) * (nf - 2.0))
     dn = cn + (nf - 2.0) / ((nf - 1.0)^2) +
-         (2.0 / (nf - 1.0)) * (1.5 - (2.0 * an1 - 3.0) / (nf - 2.0) - 1.0 / nf)
-    vD_star = (((nf / (nf - 1.0))^2) * bn + an * an * dn -
-               2.0 * (nf * an * (an + 1.0)) / ((nf - 1.0)^2)) / (an * an + bn)
+        (2.0 / (nf - 1.0)) * (1.5 - (2.0 * an1 - 3.0) / (nf - 2.0) - 1.0 / nf)
+    vD_star = (
+        ((nf / (nf - 1.0))^2) * bn + an * an * dn -
+            2.0 * (nf * an * (an + 1.0)) / ((nf - 1.0)^2)
+    ) / (an * an + bn)
     uD_star = (nf / (nf - 1.0)) * (an - nf / (nf - 1.0)) - vD_star
     var_D_star = uD_star * S + vD_star * S * S
     D_star = var_D_star > 0.0 ? ((nf / (nf - 1.0)) * S - an * eta1) / sqrt(var_D_star) : NaN
 
     # Simonsen, Churchill & Aquadro (1995) verified F* variance coefficients
-    vF_star = ((2.0 * nf^3 + 110.0 * nf^2 - 255.0 * nf + 153.0) /
-               (9.0 * nf * nf * (nf - 1.0)) +
-               (2.0 * (nf - 1.0) * an) / (nf * nf) - 8.0 * bn / nf) / (an * an + bn)
-    uF_star = ((4.0 * nf * nf + 19.0 * nf + 3.0 - 12.0 * (nf + 1.0) * an1) /
-               (3.0 * nf * (nf - 1.0))) / an - vF_star
+    vF_star = (
+        (2.0 * nf^3 + 110.0 * nf^2 - 255.0 * nf + 153.0) /
+            (9.0 * nf * nf * (nf - 1.0)) +
+            (2.0 * (nf - 1.0) * an) / (nf * nf) - 8.0 * bn / nf
+    ) / (an * an + bn)
+    uF_star = (
+        (4.0 * nf * nf + 19.0 * nf + 3.0 - 12.0 * (nf + 1.0) * an1) /
+            (3.0 * nf * (nf - 1.0))
+    ) / an - vF_star
     theta_pi = nucleotide_diversity(sfs) * sfs.sequence_length
     var_F_star = uF_star * S + vF_star * S * S
     F_star = var_F_star > 0.0 ?
-             (theta_pi - ((nf - 1.0) / nf) * eta1) / sqrt(var_F_star) : NaN
+        (theta_pi - ((nf - 1.0) / nf) * eta1) / sqrt(var_F_star) : NaN
 
     D_unfolded = if !sfs.folded
         xi1 = sfs.counts[1]
@@ -1528,7 +1768,7 @@ function fu_li_diagnostics(sfs::SiteFrequencySpectrum)
         NaN
     end
 
-    return (; D_star, F_star, D_unfolded, singletons=eta1)
+    return (; D_star, F_star, D_unfolded, singletons = eta1)
 end
 
 """
@@ -1548,35 +1788,51 @@ struct SFSResult
     segregating_sites::Float64
     n_samples::Int
     sequence_length::Float64
-    coalescent_ne::Union{Nothing,EffectiveSizeEstimate{CoalescentEffectiveSize}}
-    mutation_ne::Union{Nothing,EffectiveSizeEstimate{MutationEffectiveSize}}
+    coalescent_ne::Union{Nothing, EffectiveSizeEstimate{CoalescentEffectiveSize}}
+    mutation_ne::Union{Nothing, EffectiveSizeEstimate{MutationEffectiveSize}}
 end
 
-function EcologicalInterfaces.effective_size(def::CoalescentEffectiveSize,
-                                             sfs::SiteFrequencySpectrum;
-                                             scope::Symbol=:global, ploidy::Int=2)
+function EcologicalInterfaces.effective_size(
+        def::CoalescentEffectiveSize,
+        sfs::SiteFrequencySpectrum;
+        scope::Symbol = :global, ploidy::Int = 2
+    )
     def.mutation_rate === nothing &&
-        throw(EffectiveSizeDomainError(:mutation_rate, nothing,
-                                       "CoalescentEffectiveSize(; mutation_rate=mu) requires a positive mutation_rate to invert SFS diversity pi = 2 * ploidy * N_{e,C} * mu"))
+        throw(
+        EffectiveSizeDomainError(
+            :mutation_rate, nothing,
+            "CoalescentEffectiveSize(; mutation_rate=mu) requires a positive mutation_rate to invert SFS diversity pi = 2 * ploidy * N_{e,C} * mu"
+        )
+    )
     pi_val = nucleotide_diversity(sfs)
-    return effective_size(def, pi_val; scope, timescale=:historical, source=:estimated,
-                          ploidy,
-                          notes="SFS pairwise diversity pi=$(round(pi_val; sigdigits=4)) (historical equilibrium N_{e,C})")
+    return effective_size(
+        def, pi_val; scope, timescale = :historical, source = :estimated,
+        ploidy,
+        notes = "SFS pairwise diversity pi=$(round(pi_val; sigdigits = 4)) (historical equilibrium N_{e,C})"
+    )
 end
 
-function EcologicalInterfaces.effective_size(def::MutationEffectiveSize,
-                                             sfs::SiteFrequencySpectrum;
-                                             scope::Symbol=:global, ploidy::Int=2)
+function EcologicalInterfaces.effective_size(
+        def::MutationEffectiveSize,
+        sfs::SiteFrequencySpectrum;
+        scope::Symbol = :global, ploidy::Int = 2
+    )
     def.mutation_rate === nothing &&
-        throw(EffectiveSizeDomainError(:mutation_rate, nothing,
-                                       "MutationEffectiveSize(; mutation_rate=mu) requires a positive mutation_rate to invert theta_W = 2 * ploidy * N_{e,mu} * mu"))
+        throw(
+        EffectiveSizeDomainError(
+            :mutation_rate, nothing,
+            "MutationEffectiveSize(; mutation_rate=mu) requires a positive mutation_rate to invert theta_W = 2 * ploidy * N_{e,mu} * mu"
+        )
+    )
     p = _check_ploidy(ploidy)
     tw = watterson_theta(sfs)
     ne = tw / (2.0 * p * def.mutation_rate)
     ret = ne > 0.0 ? max(0.0, 1.0 - 1.0 / (p * ne)) : NaN
-    return EffectiveSizeEstimate(ne, ret, def; scope, timescale=:historical,
-                                 source=:estimated, ploidy=p,
-                                 notes="Watterson theta_W=$(round(tw; sigdigits=4)) (historical equilibrium N_{e,mu})")
+    return EffectiveSizeEstimate(
+        ne, ret, def; scope, timescale = :historical,
+        source = :estimated, ploidy = p,
+        notes = "Watterson theta_W=$(round(tw; sigdigits = 4)) (historical equilibrium N_{e,mu})"
+    )
 end
 
 """
@@ -1588,19 +1844,23 @@ Compute all standard site-frequency-spectrum diversity and neutrality statistics
 historical coalescent (`N_{e,C}`) and mutation (`N_{e,mu}`) effective population size
 estimates when `mutation_rate` is provided.
 """
-function sfs_summary(sfs::SiteFrequencySpectrum;
-                     mutation_rate::Union{Nothing,Real}=nothing, ploidy::Int=2,
-                     scope::Symbol=:global)
+function sfs_summary(
+        sfs::SiteFrequencySpectrum;
+        mutation_rate::Union{Nothing, Real} = nothing, ploidy::Int = 2,
+        scope::Symbol = :global
+    )
     tw = watterson_theta(sfs)
     pi_val = nucleotide_diversity(sfs)
     td = tajima_d(sfs)
     fl = fu_li_diagnostics(sfs)
     ne_c = mutation_rate === nothing ? nothing :
-           effective_size(CoalescentEffectiveSize(; mutation_rate), sfs; scope, ploidy)
+        effective_size(CoalescentEffectiveSize(; mutation_rate), sfs; scope, ploidy)
     ne_m = mutation_rate === nothing ? nothing :
-           effective_size(MutationEffectiveSize(; mutation_rate), sfs; scope, ploidy)
-    return SFSResult(tw, pi_val, td, fl.D_star, fl.F_star, sum(sfs.counts), sfs.n_samples,
-                     sfs.sequence_length, ne_c, ne_m)
+        effective_size(MutationEffectiveSize(; mutation_rate), sfs; scope, ploidy)
+    return SFSResult(
+        tw, pi_val, td, fl.D_star, fl.F_star, sum(sfs.counts), sfs.n_samples,
+        sfs.sequence_length, ne_c, ne_m
+    )
 end
 
 # ==============================================================================
@@ -1621,20 +1881,26 @@ Waples & Do 2008 pairwise `r^2` variance) sampling.
 Returns `(; sample_size, achieved_cv, expected_signal, sampling_noise, signal_to_noise,
 df_or_pairs, method)`.
 """
-function required_genetic_sample_size(ne_target::Real; method::Symbol=:temporal,
-                                      target_cv::Real=0.2, n_loci::Integer=50,
-                                      alleles_per_locus::Integer=2, generations::Real=5.0,
-                                      sampling_plan::Integer=2,
-                                      census_size::Union{Nothing,Real}=nothing,
-                                      mating_system::Symbol=:random, ploidy::Integer=2)
+function required_genetic_sample_size(
+        ne_target::Real; method::Symbol = :temporal,
+        target_cv::Real = 0.2, n_loci::Integer = 50,
+        alleles_per_locus::Integer = 2, generations::Real = 5.0,
+        sampling_plan::Integer = 2,
+        census_size::Union{Nothing, Real} = nothing,
+        mating_system::Symbol = :random, ploidy::Integer = 2
+    )
     ne = _check_positive(ne_target, :ne_target)
     cv_req = _check_positive(target_cv, :target_cv)
     L = Int(n_loci)
     L >= 2 || throw(EffectiveSizeDomainError(:n_loci, n_loci, "must be >= 2"))
     K = Int(alleles_per_locus)
     K >= 2 ||
-        throw(EffectiveSizeDomainError(:alleles_per_locus, alleles_per_locus,
-                                       "must be >= 2"))
+        throw(
+        EffectiveSizeDomainError(
+            :alleles_per_locus, alleles_per_locus,
+            "must be >= 2"
+        )
+    )
     p = _check_ploidy(ploidy)
     method in (:temporal, :ld) ||
         throw(EffectiveSizeDomainError(:method, method, "must be :temporal or :ld"))
@@ -1656,32 +1922,42 @@ function required_genetic_sample_size(ne_target::Real; method::Symbol=:temporal,
         factor = sqrt(2.0 / df)
         if factor >= cv_req
             # Even with infinite sample size, locus count limits precision
-            return (; sample_size=typemax(Int), achieved_cv=factor,
-                    expected_signal=F_drift, sampling_noise=0.0, signal_to_noise=Inf,
-                    df_or_pairs=df, method, feasible=false)
+            return (;
+                sample_size = typemax(Int), achieved_cv = factor,
+                expected_signal = F_drift, sampling_noise = 0.0, signal_to_noise = Inf,
+                df_or_pairs = df, method, feasible = false,
+            )
         end
         max_noise = F_drift * (cv_req / factor - 1.0) + plan_corr
-        S_req = max(4, ceil(Int, 2.0 / (p * max(max_noise, 1e-12))))
+        S_req = max(4, ceil(Int, 2.0 / (p * max(max_noise, 1.0e-12))))
         noise = max(0.0, 2.0 / (p * S_req) - plan_corr)
         cv_ach = factor * (F_drift + noise) / F_drift
-        return (; sample_size=S_req, achieved_cv=cv_ach, expected_signal=F_drift,
-                sampling_noise=noise, signal_to_noise=noise > 0 ? F_drift / noise : Inf,
-                df_or_pairs=df, method, feasible=true)
+        return (;
+            sample_size = S_req, achieved_cv = cv_ach, expected_signal = F_drift,
+            sampling_noise = noise, signal_to_noise = noise > 0 ? F_drift / noise : Inf,
+            df_or_pairs = df, method, feasible = true,
+        )
     else
         mating_system in (:random, :monogamy) ||
-            throw(EffectiveSizeDomainError(:mating_system, mating_system,
-                                           "must be :random or :monogamy"))
+            throw(
+            EffectiveSizeDomainError(
+                :mating_system, mating_system,
+                "must be :random or :monogamy"
+            )
+        )
         n_pairs = Float64(div(L * (L - 1), 2))
         r2_drift = (mating_system === :monogamy ? 2.0 : 1.0) / (3.0 * ne)
         factor = sqrt(2.0 / n_pairs)
         if factor >= cv_req
-            return (; sample_size=typemax(Int), achieved_cv=factor,
-                    expected_signal=r2_drift, sampling_noise=0.0, signal_to_noise=Inf,
-                    df_or_pairs=n_pairs, method, feasible=false)
+            return (;
+                sample_size = typemax(Int), achieved_cv = factor,
+                expected_signal = r2_drift, sampling_noise = 0.0, signal_to_noise = Inf,
+                df_or_pairs = n_pairs, method, feasible = false,
+            )
         end
         max_noise = r2_drift * (cv_req / factor - 1.0)
         # Solve 1/S + 3.19/S^2 <= max_noise cleanly via integer search/quadratic bound
-        S_approx = max(10, ceil(Int, 1.0 / max(max_noise, 1e-12)))
+        S_approx = max(10, ceil(Int, 1.0 / max(max_noise, 1.0e-12)))
         S_req = S_approx
         while _waples2006_expected_r2(Float64(S_req)) > max_noise && S_req < 10_000_000
             S_req = max(S_req + 1, ceil(Int, 1.1 * S_req))
@@ -1692,8 +1968,10 @@ function required_genetic_sample_size(ne_target::Real; method::Symbol=:temporal,
         end
         noise = _waples2006_expected_r2(Float64(S_req))
         cv_ach = factor * (r2_drift + noise) / r2_drift
-        return (; sample_size=S_req, achieved_cv=cv_ach, expected_signal=r2_drift,
-                sampling_noise=noise, signal_to_noise=r2_drift / noise,
-                df_or_pairs=n_pairs, method, feasible=true)
+        return (;
+            sample_size = S_req, achieved_cv = cv_ach, expected_signal = r2_drift,
+            sampling_noise = noise, signal_to_noise = r2_drift / noise,
+            df_or_pairs = n_pairs, method, feasible = true,
+        )
     end
 end
