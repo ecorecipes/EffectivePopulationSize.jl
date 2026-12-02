@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Multivariate adaptive potential and evolutionary rescue · EffectivePopulationSize.jl</title><meta name="title" content="Multivariate adaptive potential and evolutionary rescue · EffectivePopulationSize.jl"/><meta property="og:title" content="Multivariate adaptive potential and evolutionary rescue · EffectivePopulationSize.jl"/><meta property="twitter:title" content="Multivariate adaptive potential and evolutionary rescue · EffectivePopulationSize.jl"/><meta name="description" content="Documentation for EffectivePopulationSize.jl."/><meta property="og:description" content="Documentation for EffectivePopulationSize.jl."/><meta property="twitter:description" content="Documentation for EffectivePopulationSize.jl."/><meta property="og:url" content="https://ecorecipes.github.io/EffectivePopulationSize.jl/tutorials/03_adaptive_potential_and_evolutionary_rescue/"/><meta property="twitter:url" content="https://ecorecipes.github.io/EffectivePopulationSize.jl/tutorials/03_adaptive_potential_and_evolutionary_rescue/"/><link rel="canonical" href="https://ecorecipes.github.io/EffectivePopulationSize.jl/tutorials/03_adaptive_potential_and_evolutionary_rescue/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">EffectivePopulationSize.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><a class="tocitem" href="../../guide/">User Guide</a></li><li><span class="tocitem">Tutorials</span><ul><li><a class="tocitem" href="../01_pluggable_ne_estimators/">Pluggable effective population size estimators and provenance</a></li><li><a class="tocitem" href="../02_bottlenecks_and_metapopulation_ne/">Bottlenecks, spatial structure, and overlapping-generation effective size</a></li><li class="is-active"><a class="tocitem" href>Multivariate adaptive potential and evolutionary rescue</a><ul class="internal"><li><a class="tocitem" href="#From-neutral-diversity-to-adaptive-capacity-and-persistence"><span>From neutral diversity to adaptive capacity and persistence</span></a></li><li><a class="tocitem" href="#1.-Lande-response-and-Hansen–Houle-evolvability-metrics"><span>1. Lande response and Hansen–Houle evolvability metrics</span></a></li><li><a class="tocitem" href="#2.-Equal-\\operatorname{tr}(\\mathbf{G}),-contrasting-orientation-relative-to-selection"><span>2. Equal <span>$\operatorname{tr}(\mathbf{G})$</span>, contrasting orientation relative to selection</span></a></li><li><a class="tocitem" href="#3.-Exploratory-directional-N_{e,\\mathrm{adapt}}(E),-edge-cases,-and-bootstrap-CIs"><span>3. Exploratory directional <span>$N_{e,\mathrm{adapt}}(E)$</span>, edge cases, and bootstrap CIs</span></a></li><li><a class="tocitem" href="#4.-Coupled-moving-optimum-eco-evolutionary-dynamics-and-extinction-feedback"><span>4. Coupled moving-optimum eco-evolutionary dynamics and extinction feedback</span></a></li><li><a class="tocitem" href="#5.-Stochastic-evolutionary-rescue-vs.-CRN-non-evolving-counterfactual"><span>5. Stochastic evolutionary rescue vs. CRN non-evolving counterfactual</span></a></li><li><a class="tocitem" href="#Next-steps"><span>Next steps</span></a></li></ul></li></ul></li><li><a class="tocitem" href="../../api/">API Reference</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Tutorials</a></li><li class="is-active"><a href>Multivariate adaptive potential and evolutionary rescue</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Multivariate adaptive potential and evolutionary rescue</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ecorecipes/EffectivePopulationSize.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ecorecipes/EffectivePopulationSize.jl/blob/main/docs/src/tutorials/03_adaptive_potential_and_evolutionary_rescue.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Multivariate-adaptive-potential-and-evolutionary-rescue"><a class="docs-heading-anchor" href="#Multivariate-adaptive-potential-and-evolutionary-rescue">Multivariate adaptive potential and evolutionary rescue</a><a id="Multivariate-adaptive-potential-and-evolutionary-rescue-1"></a><a class="docs-heading-anchor-permalink" href="#Multivariate-adaptive-potential-and-evolutionary-rescue" title="Permalink"></a></h1><p>Simon Frost</p><ul><li><a href="#from-neutral-diversity-to-adaptive-capacity-and-persistence">From neutral diversity to adaptive capacity and persistence</a></li><li><a href="#1-lande-response-and-hansenhoule-evolvability-metrics">1. Lande response and Hansen–Houle evolvability metrics</a></li><li><a href="#2-equal-operatornametrmathbfg-contrasting-orientation-relative-to-selection">2. Equal <span>$\operatorname{tr}(\mathbf{G})$</span>, contrasting orientation relative to selection</a></li><li><a href="#3-exploratory-directional-n_emathrmadapte-edge-cases-and-bootstrap-cis">3. Exploratory directional <span>$N_{e,\mathrm{adapt}}(E)$</span>, edge cases, and bootstrap CIs</a></li><li><a href="#4-coupled-moving-optimum-eco-evolutionary-dynamics-and-extinction-feedback">4. Coupled moving-optimum eco-evolutionary dynamics and extinction feedback</a></li><li><a href="#5-stochastic-evolutionary-rescue-vs-crn-non-evolving-counterfactual">5. Stochastic evolutionary rescue vs. CRN non-evolving counterfactual</a></li><li><a href="#next-steps">Next steps</a></li></ul><h2 id="From-neutral-diversity-to-adaptive-capacity-and-persistence"><a class="docs-heading-anchor" href="#From-neutral-diversity-to-adaptive-capacity-and-persistence">From neutral diversity to adaptive capacity and persistence</a><a id="From-neutral-diversity-to-adaptive-capacity-and-persistence-1"></a><a class="docs-heading-anchor-permalink" href="#From-neutral-diversity-to-adaptive-capacity-and-persistence" title="Permalink"></a></h2><p>Neutral effective population size (<span>$N_e$</span>) quantifies the rate at which genetic variation is lost through drift, but it does not by itself measure how much heritable adaptive variation is currently aligned with environmental selection, nor whether adaptation can outpace a changing environment before demographic collapse. A resilience-centred modelling workflow therefore distinguishes:</p><ol><li><strong>Standing directional adaptive potential</strong>: Lande’s (1979) response  <span>$\Delta\bar{\mathbf{z}} = \mathbf{G}\boldsymbol{\beta}$</span>, Hansen &amp;  Houle’s (2008) evolvability, conditional evolvability, and autonomy,  and environment-specific adaptive variance  <span>$A(E) = \boldsymbol{\beta}(E)^\top \mathbf{G}(E) \boldsymbol{\beta}(E)$</span>.</li><li><strong>Retention of adaptive variation</strong>: trace-based <span>$N_{e,AV}$</span> and an  exploratory proposed directional variance-retention measure  <span>$N_{e,\mathrm{adapt}}(E)$</span>, reported alongside the signed retention  ratio and bootstrap uncertainty.</li><li><strong>Coupled eco-evolutionary persistence and evolutionary rescue</strong>:  integrating abundance <span>$N(t)$</span>, mean phenotype <span>$\bar{z}(t)$</span>, additive  genetic variance <span>$V_A(t)$</span>, and inbreeding <span>$F(t)$</span> under a moving  optimum <span>$\theta(t)$</span>, and evaluating rescue against a matched Common  Random Numbers (CRN) non-evolving counterfactual (<code>V_A = 0</code>).</li></ol><pre><code class="language-julia hljs">using EffectivePopulationSize
+using LinearAlgebra: eigen, tr
+using Plots
+using Random: Xoshiro
+include(joinpath(&quot;..&quot;, &quot;_common.jl&quot;))</code></pre><h2 id="1.-Lande-response-and-Hansen–Houle-evolvability-metrics"><a class="docs-heading-anchor" href="#1.-Lande-response-and-Hansen–Houle-evolvability-metrics">1. Lande response and Hansen–Houle evolvability metrics</a><a id="1.-Lande-response-and-Hansen–Houle-evolvability-metrics-1"></a><a class="docs-heading-anchor-permalink" href="#1.-Lande-response-and-Hansen–Houle-evolvability-metrics" title="Permalink"></a></h2><p>Consider three quantitative traits relevant to climate resilience — thermal tolerance, drought tolerance, and reproductive phenology — with a correlated positive-semidefinite additive genetic covariance matrix <span>$\mathbf{G}(E)$</span> and selection gradient <span>$\boldsymbol{\beta}(E)$</span> under warming:</p><pre><code class="language-julia hljs">G_climate = [1.40  0.55 -0.25;
+             0.55  0.90  0.30;
+            -0.25  0.30  0.70]
+beta_warm = [1.0, -0.5, 0.6]
+
+spec_clim = GeneticCovarianceSpec(G_climate, beta_warm;
+                                  trait_names=[:thermal, :drought, :phenology],
+                                  environment=:warming)
+
+dz = lande_response(spec_clim)
+A_E = adaptive_variance(spec_clim)
+e_val = evolvability(spec_clim)
+c_val = conditional_evolvability(spec_clim)
+a_val = autonomy(spec_clim)
+i_val = integration(spec_clim)
+r_val = respondability(spec_clim)
+e_bar = mean_evolvability(spec_clim)
+align = g_matrix_orientation(spec_clim)
+
+md_table([&quot;Quantitative-genetic metric&quot;, &quot;Value&quot;, &quot;Interpretation&quot;],
+         [[&quot;Adaptive variance `A(E) = beta&#39; G beta`&quot;, A_E,
+           &quot;First-order log-fitness improvement along beta&quot;],
+          [&quot;Unconstrained evolvability `e(beta)`&quot;, e_val,
+           &quot;Additive variance per unit selection gradient&quot;],
+          [&quot;Conditional evolvability `c(beta)`&quot;, c_val,
+           &quot;Evolvability with orthogonal traits stabilised&quot;],
+          [&quot;Autonomy `a(beta) = c / e`&quot;, a_val,
+           &quot;Fraction of evolvability unconstrained by correlations&quot;],
+          [&quot;Integration `i(beta) = 1 - a`&quot;, i_val,
+           &quot;Constraint imposed by genetic covariances&quot;],
+          [&quot;Respondability `r(beta)`&quot;, r_val,
+           &quot;Magnitude `norm(G beta) / norm(beta)` of response&quot;],
+          [&quot;Mean evolvability `tr(G) / k`&quot;, e_bar,
+           &quot;Average evolvability across random directions&quot;],
+          [&quot;Leading-axis alignment `cos(g_max, beta)`&quot;, align,
+           &quot;Alignment with genetic line of least resistance&quot;],
+          [&quot;Lande response `Delta z_bar`&quot;, string(round.(dz; digits=3)),
+           &quot;`[thermal, drought, phenology]` shift per generation&quot;]];
+         digits=4)</code></pre><table><tr><th style="text-align: left">Quantitative-genetic metric</th><th style="text-align: right">Value</th><th style="text-align: right">Interpretation</th></tr><tr><td style="text-align: left">Adaptive variance <code>A(E) = beta&#39; G beta</code></td><td style="text-align: right">0.847</td><td style="text-align: right">First-order log-fitness improvement along beta</td></tr><tr><td style="text-align: left">Unconstrained evolvability <code>e(beta)</code></td><td style="text-align: right">0.5261</td><td style="text-align: right">Additive variance per unit selection gradient</td></tr><tr><td style="text-align: left">Conditional evolvability <code>c(beta)</code></td><td style="text-align: right">0.2747</td><td style="text-align: right">Evolvability with orthogonal traits stabilised</td></tr><tr><td style="text-align: left">Autonomy <code>a(beta) = c / e</code></td><td style="text-align: right">0.5222</td><td style="text-align: right">Fraction of evolvability unconstrained by correlations</td></tr><tr><td style="text-align: left">Integration <code>i(beta) = 1 - a</code></td><td style="text-align: right">0.4778</td><td style="text-align: right">Constraint imposed by genetic covariances</td></tr><tr><td style="text-align: left">Respondability <code>r(beta)</code></td><td style="text-align: right">0.7996</td><td style="text-align: right">Magnitude <code>norm(G beta) / norm(beta)</code> of response</td></tr><tr><td style="text-align: left">Mean evolvability <code>tr(G) / k</code></td><td style="text-align: right">1.0</td><td style="text-align: right">Average evolvability across random directions</td></tr><tr><td style="text-align: left">Leading-axis alignment <code>cos(g_max, beta)</code></td><td style="text-align: right">0.4369</td><td style="text-align: right">Alignment with genetic line of least resistance</td></tr><tr><td style="text-align: left">Lande response <code>Delta z_bar</code></td><td style="text-align: right">[0.975, 0.28, 0.02]</td><td style="text-align: right"><code>[thermal, drought, phenology]</code> shift per generation</td></tr></table><p>Notice the canonical Hansen–Houle ordering <span>$0 \le c(\boldsymbol{\beta}) \le e(\boldsymbol{\beta}) \le r(\boldsymbol{\beta})$</span> and <span>$a(\boldsymbol{\beta}) + i(\boldsymbol{\beta}) = 1$</span>: because warming selection acts antagonistically to the positive genetic covariance between thermal and drought tolerance, genetic integration substantially reduces conditional evolvability below unconstrained evolvability.</p><h2 id="2.-Equal-\\operatorname{tr}(\\mathbf{G}),-contrasting-orientation-relative-to-selection"><a class="docs-heading-anchor" href="#2.-Equal-\\operatorname{tr}(\\mathbf{G}),-contrasting-orientation-relative-to-selection">2. Equal <span>$\operatorname{tr}(\mathbf{G})$</span>, contrasting orientation relative to selection</a><a id="2.-Equal-\\operatorname{tr}(\\mathbf{G}),-contrasting-orientation-relative-to-selection-1"></a><a class="docs-heading-anchor-permalink" href="#2.-Equal-\\operatorname{tr}(\\mathbf{G}),-contrasting-orientation-relative-to-selection" title="Permalink"></a></h2><p>Two populations can possess identical total additive genetic variance <span>$\operatorname{tr}(\mathbf{G})$</span> (and identical average evolvability <span>$\bar{e}$</span>) yet vastly different short-term adaptive capacity <span>$A(E)$</span> in a given environment <span>$E$</span>, simply because their genetic covariance ellipses are oriented differently relative to <span>$\boldsymbol{\beta}(E)$</span>.</p><pre><code class="language-julia hljs">R_rot(theta) = [cos(theta) -sin(theta); sin(theta) cos(theta)]
+G_base = [1.8 0.0; 0.0 0.2]
+beta_env = [1.0, 0.0]
+
+orientations = [
+    (&quot;Aligned (0 deg)&quot;, 0.0),
+    (&quot;Oblique (45 deg)&quot;, pi / 4),
+    (&quot;Orthogonal (90 deg)&quot;, pi / 2),
+]
+
+ori_specs = [(lbl, GeneticCovarianceSpec(R_rot(th) * G_base * R_rot(th)&#39;, beta_env;
+                                         environment=:warming))
+             for (lbl, th) in orientations]
+
+ori_rows = [
+    [lbl, tr(sp.G), adaptive_variance(sp), evolvability(sp),
+     conditional_evolvability(sp), autonomy(sp), g_matrix_orientation(sp),
+     string(round.(lande_response(sp); digits=3))]
+    for (lbl, sp) in ori_specs
+]
+md_table([&quot;Population orientation&quot;, &quot;`tr(G)`&quot;, &quot;`A(E)`&quot;, &quot;`e(beta)`&quot;, &quot;`c(beta)`&quot;,
+          &quot;Autonomy&quot;, &quot;Alignment&quot;, &quot;Lande `Delta z`&quot;],
+         ori_rows; digits=3)</code></pre><table><tr><th style="text-align: left">Population orientation</th><th style="text-align: right"><code>tr(G)</code></th><th style="text-align: right"><code>A(E)</code></th><th style="text-align: right"><code>e(beta)</code></th><th style="text-align: right"><code>c(beta)</code></th><th style="text-align: right">Autonomy</th><th style="text-align: right">Alignment</th><th style="text-align: right">Lande <code>Delta z</code></th></tr><tr><td style="text-align: left">Aligned (0 deg)</td><td style="text-align: right">2.0</td><td style="text-align: right">1.8</td><td style="text-align: right">1.8</td><td style="text-align: right">1.8</td><td style="text-align: right">1.0</td><td style="text-align: right">1.0</td><td style="text-align: right">[1.8, 0.0]</td></tr><tr><td style="text-align: left">Oblique (45 deg)</td><td style="text-align: right">2.0</td><td style="text-align: right">1.0</td><td style="text-align: right">1.0</td><td style="text-align: right">0.36</td><td style="text-align: right">0.36</td><td style="text-align: right">0.707</td><td style="text-align: right">[1.0, 0.8]</td></tr><tr><td style="text-align: left">Orthogonal (90 deg)</td><td style="text-align: right">2.0</td><td style="text-align: right">0.2</td><td style="text-align: right">0.2</td><td style="text-align: right">0.2</td><td style="text-align: right">1.0</td><td style="text-align: right">0.0</td><td style="text-align: right">[0.2, 0.0]</td></tr></table><p>All three populations have identical <span>$\operatorname{tr}(\mathbf{G}) = 2.0$</span>, yet the aligned population achieves nine times the adaptive variance (<span>$A(E) = 1.8$</span> versus <span>$0.2$</span>) and nine times the direct response along trait 1 compared with the orthogonal population. In the oblique population, genetic covariance also deflects the response vector off-axis into trait 2 (<code>[1.0, 0.8]</code>).</p><pre><code class="language-julia hljs">phi = range(0, 2pi; length=120)
+circle = [cos.(phi)&#39;; sin.(phi)&#39;]
+cols = [:forestgreen, :darkorange, :firebrick]
+
+p_ell = plot(; aspect_ratio=:equal, xlims=(-1.6, 2.1), ylims=(-1.5, 1.5),
+             xlabel=&quot;Trait 1 (selected axis)&quot;, ylabel=&quot;Trait 2 (correlated trait)&quot;,
+             title=&quot;Equal tr(G) = 2.0: covariance ellipses and Lande responses&quot;)
+for ((lbl, sp), col) in zip(ori_specs, cols)
+    F = eigen(sp.G)
+    axes_mat = F.vectors .* sqrt.(max.(0.0, F.values))&#39;
+    ell = axes_mat * circle
+    plot!(p_ell, ell[1, :], ell[2, :]; label=lbl, color=col)
+    r_vec = lande_response(sp)
+    plot!(p_ell, [0.0, r_vec[1]], [0.0, r_vec[2]]; arrow=true, color=col,
+          linestyle=:dash, label=&quot;&quot;)
+end
+plot!(p_ell, [0.0, 1.0], [0.0, 0.0]; arrow=true, color=:black, linewidth=3,
+      label=&quot;Selection gradient beta(E)&quot;)
+png_figure(p_ell)</code></pre><p><img src="../03_adaptive_potential_and_evolutionary_rescue_files/figure-commonmark/cell-5-output-1.png" alt/></p><h2 id="3.-Exploratory-directional-N_{e,\\mathrm{adapt}}(E),-edge-cases,-and-bootstrap-CIs"><a class="docs-heading-anchor" href="#3.-Exploratory-directional-N_{e,\\mathrm{adapt}}(E),-edge-cases,-and-bootstrap-CIs">3. Exploratory directional <span>$N_{e,\mathrm{adapt}}(E)$</span>, edge cases, and bootstrap CIs</a><a id="3.-Exploratory-directional-N_{e,\\mathrm{adapt}}(E),-edge-cases,-and-bootstrap-CIs-1"></a><a class="docs-heading-anchor-permalink" href="#3.-Exploratory-directional-N_{e,\\mathrm{adapt}}(E),-edge-cases,-and-bootstrap-CIs" title="Permalink"></a></h2><p>An exploratory proposed extension (distinct from established population-genetics standards) defines a directional variance-retention effective size holding the environment <span>$E$</span> and gradient <span>$\boldsymbol{\beta}(E)$</span> fixed across a neutral drift transition:</p><p class="math-container">\[N_{e,\mathrm{adapt}}(E) = \frac{A(E)}{2\left[A(E) - \mathbb{E}_{\mathrm{drift}}\!\left(A&#39;(E)\right)\right]}.\]</p><p>If drift shrinks <span>$\mathbf{G}$</span> by a scalar factor, <span>$N_{e,\mathrm{adapt}}(E)$</span> collapses to trace-based <span>$N_{e,AV}$</span> and adds no directional information. Directional divergence arises only under anisotropic mechanisms (for example, heterogeneous locus architectures or substructure). Furthermore, three edge cases must be handled explicitly rather than forcing a positive scalar:</p><ul><li><strong><span>$A(E) = 0$</span></strong>: no standing variance along <span>$\boldsymbol{\beta}(E)$</span> <span>$\implies$</span> <code>value = NaN</code>, <code>retention_rate = NaN</code>.</li><li><strong>Zero drift loss</strong> (<span>$\mathbb{E}[A&#39;(E)] = A(E)$</span>): <code>value = Inf</code>, <code>retention_rate = 1.0</code>.</li><li><strong>Expected variance increase</strong> (<span>$\mathbb{E}[A&#39;(E)] &gt; A(E)$</span>): positive drift-loss effective size is inappropriate <span>$\implies$</span> <code>value = NaN</code> while preserving the signed <code>retention_rate &gt; 1</code>.</li></ul><pre><code class="language-julia hljs">G_a = ori_specs[1][2].G # [1.8 0.0; 0.0 0.2]
+def_dir = DirectionalAdaptiveEffectiveSize(beta_env)
+
+# 1. Isotropic scalar shrinkage (Ne = 50 -&gt; retention = 0.99)
+G_iso = 0.99 .* G_a
+est_dir_iso = directional_adaptive_ne(G_a, G_iso, beta_env)
+est_av_iso = additive_variance_ne(G_a, G_iso)
+
+# 2. Anisotropic drift: selected axis decays 10x faster than orthogonal trait
+G_aniso = [1.8 * (1.0 - 1.0 / 40.0) 0.0; 0.0 0.2 * (1.0 - 1.0 / 400.0)]
+est_dir_aniso = directional_adaptive_ne(G_a, G_aniso, beta_env)
+est_av_aniso = additive_variance_ne(G_a, G_aniso)
+
+# 3. Edge cases: A(E)=0, zero drift, and variance increase
+G_sing = [1.0 0.0; 0.0 0.0]
+est_zero_A = directional_adaptive_ne(G_sing, G_sing, [0.0, 1.0])
+est_no_drift = directional_adaptive_ne(G_a, G_a, beta_env)
+est_increase = directional_adaptive_ne(G_a, 1.04 .* G_a, beta_env)
+
+edge_rows = [
+    [&quot;Isotropic shrinkage (0.99 G)&quot;, est_dir_iso.value, est_dir_iso.retention_rate,
+     est_av_iso.value],
+    [&quot;Anisotropic drift (fast loss on trait 1)&quot;, est_dir_aniso.value,
+     est_dir_aniso.retention_rate, est_av_aniso.value],
+    [&quot;Edge case: A(E) = 0 (singular G)&quot;, est_zero_A.value, est_zero_A.retention_rate, NaN],
+    [&quot;Edge case: zero drift loss&quot;, est_no_drift.value, est_no_drift.retention_rate, Inf],
+    [&quot;Edge case: variance increase (1.04 G)&quot;, est_increase.value,
+     est_increase.retention_rate, NaN],
+]
+md_table([&quot;Transition case&quot;, &quot;Directional N_{e,adapt}(E)&quot;, &quot;Signed retention A&#39;/A&quot;,
+          &quot;Total N_{e,AV}&quot;], edge_rows; digits=4)</code></pre><table><tr><th style="text-align: left">Transition case</th><th style="text-align: right">Directional N_{e,adapt}(E)</th><th style="text-align: right">Signed retention A’/A</th><th style="text-align: right">Total N_{e,AV}</th></tr><tr><td style="text-align: left">Isotropic shrinkage (0.99 G)</td><td style="text-align: right">50.0</td><td style="text-align: right">0.99</td><td style="text-align: right">50.0</td></tr><tr><td style="text-align: left">Anisotropic drift (fast loss on trait 1)</td><td style="text-align: right">20.0</td><td style="text-align: right">0.975</td><td style="text-align: right">21.978</td></tr><tr><td style="text-align: left">Edge case: A(E) = 0 (singular G)</td><td style="text-align: right">NaN</td><td style="text-align: right">NaN</td><td style="text-align: right">NaN</td></tr><tr><td style="text-align: left">Edge case: zero drift loss</td><td style="text-align: right">Inf</td><td style="text-align: right">1.0</td><td style="text-align: right">Inf</td></tr><tr><td style="text-align: left">Edge case: variance increase (1.04 G)</td><td style="text-align: right">NaN</td><td style="text-align: right">1.04</td><td style="text-align: right">NaN</td></tr></table><p>In empirical or simulation workflows, <code>adaptive_potential_summary</code> reports <span>$A(E)$</span>, the signed retention ratio, and nonparametric bootstrap confidence intervals across neutral post-drift replicates (<code>drift_replicates</code>) together:</p><pre><code class="language-julia hljs">rng_qg = Xoshiro(321)
+# 80 anisotropic Monte Carlo neutral drift replicates
+reps_mc = [
+    begin
+        f1 = clamp(1.0 - 1.0 / 60.0 + 0.008 * randn(rng_qg), 0.1, 1.2)
+        f2 = clamp(1.0 - 1.0 / 300.0 + 0.005 * randn(rng_qg), 0.1, 1.2)
+        [1.8 * f1 0.0; 0.0 0.2 * f2]
+    end
+    for _ in 1:80
+]
+spec_reps = GeneticCovarianceSpec(G_a, beta_env; environment=:heatwave,
+                                  drift_replicates=reps_mc)
+summ = adaptive_potential_summary(spec_reps; n_boot=1000, conf=0.95, rng=Xoshiro(19))
+
+md_table([&quot;Bootstrap summary (80 neutral replicates)&quot;, &quot;Point estimate&quot;,
+          &quot;95% bootstrap lower&quot;, &quot;95% bootstrap upper&quot;],
+         [[&quot;Standing adaptive variance A(E)&quot;, summ.adaptive_variance, nothing, nothing],
+          [&quot;Directional retention E[A&#39;(E)] / A(E)&quot;, summ.retention_rate,
+           summ.retention_ci[1], summ.retention_ci[2]],
+          [&quot;Exploratory directional N_{e,adapt}(E)&quot;, summ.ne_adapt.value,
+           summ.ne_adapt_ci.lower, summ.ne_adapt_ci.upper],
+          [&quot;Total trace-based N_{e,AV}&quot;, summ.ne_av.value,
+           summ.ne_av_ci.lower, summ.ne_av_ci.upper]];
+         digits=4)</code></pre><table><tr><th style="text-align: left">Bootstrap summary (80 neutral replicates)</th><th style="text-align: right">Point estimate</th><th style="text-align: right">95% bootstrap lower</th><th style="text-align: right">95% bootstrap upper</th></tr><tr><td style="text-align: left">Standing adaptive variance A(E)</td><td style="text-align: right">1.8</td><td style="text-align: right">-</td><td style="text-align: right">-</td></tr><tr><td style="text-align: left">Directional retention E[A’(E)] / A(E)</td><td style="text-align: right">0.9826</td><td style="text-align: right">0.9807</td><td style="text-align: right">0.9845</td></tr><tr><td style="text-align: left">Exploratory directional N_{e,adapt}(E)</td><td style="text-align: right">28.6909</td><td style="text-align: right">25.8434</td><td style="text-align: right">32.2715</td></tr><tr><td style="text-align: left">Total trace-based N_{e,AV}</td><td style="text-align: right">31.1861</td><td style="text-align: right">28.106</td><td style="text-align: right">34.956</td></tr></table><h2 id="4.-Coupled-moving-optimum-eco-evolutionary-dynamics-and-extinction-feedback"><a class="docs-heading-anchor" href="#4.-Coupled-moving-optimum-eco-evolutionary-dynamics-and-extinction-feedback">4. Coupled moving-optimum eco-evolutionary dynamics and extinction feedback</a><a id="4.-Coupled-moving-optimum-eco-evolutionary-dynamics-and-extinction-feedback-1"></a><a class="docs-heading-anchor-permalink" href="#4.-Coupled-moving-optimum-eco-evolutionary-dynamics-and-extinction-feedback" title="Permalink"></a></h2><p>We now couple quantitative-genetic evolution to population growth under a linearly moving environmental optimum <span>$\theta(t) = \theta_0 + c t$</span> (<code>EcoEvoMovingOptimumModel</code>):</p><p class="math-container">\[\frac{dN}{dt} = N\left[r_{\max}\!\left(1 - \frac{N}{K}\right) - \frac{(\bar{z} - \theta(t))^2 + V_A + V_E}{2\omega^2} - B F\right],
+\qquad
+\frac{d\bar{z}}{dt} = \frac{V_A}{\omega^2}(\theta(t) - \bar{z}),\]</p><p class="math-container">\[\frac{dV_A}{dt} = V_M - \frac{V_A}{2 N_e(t)} + \mathcal{S}_A(t),
+\qquad
+\frac{dF}{dt} = \frac{1 - F}{2 N_e(t)}.\]</p><p>First, under constant <span>$V_A$</span> (<span>$K = \infty$</span>, <span>$N_e = \infty$</span>, <span>$V_M = 0$</span>), <code>simulate_eco_evo</code> converges smoothly to the analytical steady-state phenotypic lag <span>$L^* = c \omega^2 / V_A$</span>, long-term growth rate <span>$r^*$</span>, and deterministic critical speed <span>$|c_{\text{crit}}| = (V_A / \omega^2)\sqrt{2 r_{\max} \omega^2 - V_P}$</span>. Next, adding finite carrying capacity <span>$K = 250$</span>, proportional drift closure <span>$N_e(t) = 0.25 N(t)$</span>, Bulmer stabilising-selection variance erosion, and inbreeding depression (<span>$B = 1.2$</span>) reveals the nonlinear eco-evolutionary extinction feedback loop when the speed of environmental change approaches or exceeds <span>$c_{\text{crit}}$</span>.</p><pre><code class="language-julia hljs"># Benchmark: constant V_A, K = Inf
+m_bench = EcoEvoMovingOptimumModel(; r_max=0.35, omega2=4.0, V_E=0.5, V_M=0.0,
+                                   carrying_capacity=Inf, optimum_speed=0.10,
+                                   N0=100.0, V_A0=0.5,
+                                   ne_definition=FixedEffectiveSize(Inf),
+                                   tspan=(0.0, 100.0))
+tr_bench = simulate_eco_evo(m_bench; dt=0.05)
+cs_bench = evaluate_resilience(CriticalSpeedResilience(), m_bench)
+
+# Coupled finite-K models under moderate (c=0.14) vs. rapid (c=0.25) warming,
+# contrasting zero vs. Bulmer selection variance and inbreeding depression
+m_slow = EcoEvoMovingOptimumModel(; r_max=0.45, omega2=4.0, V_E=0.4, V_M=0.012,
+                                  carrying_capacity=250.0, optimum_speed=0.14,
+                                  N0=120.0, V_A0=0.6,
+                                  ne_definition=ProportionalEffectiveSize(0.25),
+                                  tspan=(0.0, 70.0))
+m_bulmer = EcoEvoMovingOptimumModel(; r_max=0.45, omega2=4.0, V_E=0.4, V_M=0.012,
+                                    carrying_capacity=250.0, optimum_speed=0.14,
+                                    N0=120.0, V_A0=0.6,
+                                    ne_definition=ProportionalEffectiveSize(0.25),
+                                    selection_variance_fn=BulmerSelectionVariance(;
+                                                                                  strength=0.25),
+                                    lethal_equivalents=1.2, tspan=(0.0, 70.0))
+m_fast = with_parameters(m_slow, (; optimum_speed=0.26))
+
+tr_slow = simulate_eco_evo(m_slow; dt=0.05)
+tr_bulmer = simulate_eco_evo(m_bulmer; dt=0.05)
+tr_fast = simulate_eco_evo(m_fast; dt=0.05)
+
+md_table([&quot;Deterministic regime&quot;, &quot;Speed c&quot;, &quot;c_crit&quot;, &quot;Terminal lag&quot;, &quot;Terminal N&quot;,
+          &quot;Terminal V_A&quot;, &quot;Recovery debt&quot;],
+         [[&quot;Analytic benchmark (K=Inf, V_A const)&quot;, m_bench.optimum_speed, cs_bench.value,
+           tr_bench.lag[end], tr_bench.final_abundance, tr_bench.V_A[end],
+           tr_bench.recovery_debt],
+          [&quot;Coupled moderate warming (c=0.14)&quot;, m_slow.optimum_speed, critical_speed(m_slow),
+           tr_slow.lag[end], tr_slow.final_abundance, tr_slow.V_A[end],
+           tr_slow.recovery_debt],
+          [&quot;Coupled + Bulmer + inbreeding (B=1.2)&quot;, m_bulmer.optimum_speed,
+           critical_speed(m_bulmer), tr_bulmer.lag[end], tr_bulmer.final_abundance,
+           tr_bulmer.V_A[end], tr_bulmer.recovery_debt],
+          [&quot;Coupled rapid warming (c=0.26)&quot;, m_fast.optimum_speed, critical_speed(m_fast),
+           tr_fast.lag[end], tr_fast.final_abundance, tr_fast.V_A[end],
+           tr_fast.recovery_debt]];
+         digits=3)</code></pre><table><tr><th style="text-align: left">Deterministic regime</th><th style="text-align: right">Speed c</th><th style="text-align: right">c_crit</th><th style="text-align: right">Terminal lag</th><th style="text-align: right">Terminal N</th><th style="text-align: right">Terminal V_A</th><th style="text-align: right">Recovery debt</th></tr><tr><td style="text-align: left">Analytic benchmark (K=Inf, V_A const)</td><td style="text-align: right">0.1</td><td style="text-align: right">0.168</td><td style="text-align: right">0.8</td><td style="text-align: right">5.17834067196e8</td><td style="text-align: right">0.5</td><td style="text-align: right">0.0</td></tr><tr><td style="text-align: left">Coupled moderate warming (c=0.14)</td><td style="text-align: right">0.14</td><td style="text-align: right">0.242</td><td style="text-align: right">0.78</td><td style="text-align: right">129.531</td><td style="text-align: right">0.723</td><td style="text-align: right">0.0</td></tr><tr><td style="text-align: left">Coupled + Bulmer + inbreeding (B=1.2)</td><td style="text-align: right">0.14</td><td style="text-align: right">0.242</td><td style="text-align: right">7.256</td><td style="text-align: right">0.0</td><td style="text-align: right">0.012</td><td style="text-align: right">6656.455</td></tr><tr><td style="text-align: left">Coupled rapid warming (c=0.26)</td><td style="text-align: right">0.26</td><td style="text-align: right">0.242</td><td style="text-align: right">11.375</td><td style="text-align: right">0.0</td><td style="text-align: right">0.012</td><td style="text-align: right">6226.502</td></tr></table><pre><code class="language-julia hljs">p1 = plot(tr_slow.t, tr_slow.N; label=&quot;Moderate (c=0.14)&quot;, color=:forestgreen,
+          xlabel=&quot;Generation&quot;, ylabel=&quot;Census N(t)&quot;, title=&quot;Abundance&quot;)
+plot!(p1, tr_bulmer.t, tr_bulmer.N; label=&quot;+ Bulmer &amp; B=1.2&quot;, color=:darkorange)
+plot!(p1, tr_fast.t, tr_fast.N; label=&quot;Rapid (c=0.26)&quot;, color=:crimson)
+
+p2 = plot(tr_slow.t, tr_slow.lag; label=&quot;&quot;, color=:forestgreen,
+          xlabel=&quot;Generation&quot;, ylabel=&quot;Lag theta(t) - z_bar(t)&quot;, title=&quot;Phenotypic lag&quot;)
+plot!(p2, tr_bulmer.t, tr_bulmer.lag; label=&quot;&quot;, color=:darkorange)
+plot!(p2, tr_fast.t, tr_fast.lag; label=&quot;&quot;, color=:crimson)
+
+p3 = plot(tr_slow.t, tr_slow.V_A; label=&quot;&quot;, color=:forestgreen,
+          xlabel=&quot;Generation&quot;, ylabel=&quot;Additive variance V_A(t)&quot;, title=&quot;Adaptive variance&quot;)
+plot!(p3, tr_bulmer.t, tr_bulmer.V_A; label=&quot;&quot;, color=:darkorange)
+plot!(p3, tr_fast.t, tr_fast.V_A; label=&quot;&quot;, color=:crimson)
+
+p4 = plot(tr_slow.t, tr_slow.F; label=&quot;&quot;, color=:forestgreen,
+          xlabel=&quot;Generation&quot;, ylabel=&quot;Inbreeding F(t)&quot;, title=&quot;Inbreeding accumulation&quot;)
+plot!(p4, tr_bulmer.t, tr_bulmer.F; label=&quot;&quot;, color=:darkorange)
+plot!(p4, tr_fast.t, tr_fast.F; label=&quot;&quot;, color=:crimson)
+
+png_figure(plot(p1, p2, p3, p4; layout=(2, 2), size=(840, 560)))</code></pre><p><img src="../03_adaptive_potential_and_evolutionary_rescue_files/figure-commonmark/cell-9-output-1.png" alt/></p><h2 id="5.-Stochastic-evolutionary-rescue-vs.-CRN-non-evolving-counterfactual"><a class="docs-heading-anchor" href="#5.-Stochastic-evolutionary-rescue-vs.-CRN-non-evolving-counterfactual">5. Stochastic evolutionary rescue vs. CRN non-evolving counterfactual</a><a id="5.-Stochastic-evolutionary-rescue-vs.-CRN-non-evolving-counterfactual-1"></a><a class="docs-heading-anchor-permalink" href="#5.-Stochastic-evolutionary-rescue-vs.-CRN-non-evolving-counterfactual" title="Permalink"></a></h2><p>Deterministic ODEs cannot estimate genuine extinction probability in finite populations. <code>simulate_stochastic_rescue</code> runs discrete-generation individual-level birth–death and Wright–Fisher variance-drift replicates paired via Common Random Numbers (CRN) against an identical non-evolving counterfactual (<code>V_A = 0</code> for evolutionary response, matched initial variance load <span>$V_{P0} = V_{A0} + V_E$</span>). This isolates <em>attributable evolutionary rescue</em>: replicates that persist solely because heritable adaptation tracks the shifting optimum.</p><pre><code class="language-julia hljs">m_rescue = EcoEvoMovingOptimumModel(; r_max=0.45, omega2=4.0, V_E=0.4, V_M=0.012,
+                                    carrying_capacity=250.0, optimum_speed=0.18,
+                                    N0=120.0, V_A0=0.6,
+                                    ne_definition=ProportionalEffectiveSize(0.30),
+                                    env_sd=0.08, tspan=(0.0, 60.0))
+
+sres = simulate_stochastic_rescue(m_rescue; n_reps=250, horizon=60,
+                                  extinction_threshold=1.0, rng=Xoshiro(42))
+
+# Evaluate all four pluggable EcologicalInterfaces resilience endpoints
+cs_est = evaluate_resilience(CriticalSpeedResilience(), m_rescue)
+pers_est = evaluate_resilience(PersistenceResilience(; horizon=60.0, threshold=1.0),
+                               m_rescue; n_reps=250, rng=Xoshiro(42))
+er_est = evaluate_resilience(EvolutionaryRescueResilience(; horizon=60.0, threshold=1.0),
+                             m_rescue; n_reps=250, rng=Xoshiro(42))
+rd_est = evaluate_resilience(RecoveryDebtResilience(; horizon=60.0, normalized=true),
+                             sres)
+
+md_table([&quot;Pluggable resilience endpoint&quot;, &quot;Evolving&quot;, &quot;Non-evolving counterfactual&quot;,
+          &quot;Key diagnostic&quot;],
+         [[&quot;CriticalSpeedResilience&quot;, cs_est.value, 0.0,
+           &quot;sustainable = $(cs_est.metadata.sustainable)&quot;],
+          [&quot;PersistenceResilience (H = 60)&quot;, pers_est.value, pers_est.counterfactual,
+           &quot;net benefit = $(round(pers_est.metadata.net_rescue_benefit; digits=3))&quot;],
+          [&quot;EvolutionaryRescueResilience (H = 60)&quot;, er_est.value, er_est.counterfactual,
+           &quot;attributable rescue = $(round(er_est.metadata.evolutionary_rescue_prob; digits=3))&quot;],
+          [&quot;RecoveryDebtResilience (normalised)&quot;, rd_est.value, rd_est.counterfactual,
+           &quot;debt saved = $(round(rd_est.metadata.debt_saved; digits=3))&quot;]];
+         digits=3)</code></pre><table><tr><th style="text-align: left">Pluggable resilience endpoint</th><th style="text-align: right">Evolving</th><th style="text-align: right">Non-evolving counterfactual</th><th style="text-align: right">Key diagnostic</th></tr><tr><td style="text-align: left">CriticalSpeedResilience</td><td style="text-align: right">0.242</td><td style="text-align: right">0.0</td><td style="text-align: right">sustainable = true</td></tr><tr><td style="text-align: left">PersistenceResilience (H = 60)</td><td style="text-align: right">0.676</td><td style="text-align: right">0.0</td><td style="text-align: right">net benefit = 0.676</td></tr><tr><td style="text-align: left">EvolutionaryRescueResilience (H = 60)</td><td style="text-align: right">0.676</td><td style="text-align: right">0.0</td><td style="text-align: right">attributable rescue = 0.676</td></tr><tr><td style="text-align: left">RecoveryDebtResilience (normalised)</td><td style="text-align: right">0.0</td><td style="text-align: right">0.764</td><td style="text-align: right">debt saved = 0.764</td></tr></table><pre><code class="language-julia hljs">p_crn = plot(sres.times, sres.mean_abundance; label=&quot;Evolving (V_A0 = 0.6)&quot;,
+             color=:forestgreen, xlabel=&quot;Generation&quot;, ylabel=&quot;Mean census abundance N(t)&quot;,
+             title=&quot;Stochastic evolutionary rescue vs. CRN counterfactual (c = 0.18)&quot;)
+plot!(p_crn, sres.times, sres.counterfactual_mean_abundance;
+      label=&quot;Non-evolving counterfactual (V_A = 0)&quot;, linestyle=:dash, color=:crimson)
+
+speeds = [0.06, 0.10, 0.14, 0.18, 0.22, 0.26, 0.30]
+p_evo_s = Float64[]
+p_cf_s = Float64[]
+p_resc_s = Float64[]
+for spd in speeds
+    r_s = simulate_stochastic_rescue(with_parameters(m_rescue, (; optimum_speed=spd));
+                                     n_reps=150, horizon=60, rng=Xoshiro(99))
+    push!(p_evo_s, r_s.persistence_prob)
+    push!(p_cf_s, r_s.counterfactual_persistence_prob)
+    push!(p_resc_s, r_s.evolutionary_rescue_prob)
+end
+
+p_spd = plot(speeds, p_evo_s; marker=:circle, color=:forestgreen,
+             label=&quot;Evolving persistence&quot;, xlabel=&quot;Optimum shift speed c&quot;,
+             ylabel=&quot;Probability (H = 60 gen)&quot;, title=&quot;Persistence &amp; rescue across warming rates&quot;,
+             ylims=(-0.02, 1.05))
+plot!(p_spd, speeds, p_cf_s; marker=:square, linestyle=:dash, color=:crimson,
+      label=&quot;Counterfactual persistence&quot;)
+plot!(p_spd, speeds, p_resc_s; marker=:utriangle, linestyle=:dot, color=:navy,
+      label=&quot;Attributable rescue&quot;)
+vline!(p_spd, [critical_speed(m_rescue)]; linestyle=:dashdot, color=:grey,
+       label=&quot;Deterministic c_crit&quot;)
+
+png_figure(plot(p_crn, p_spd; layout=(1, 2), size=(860, 370)))</code></pre><p><img src="../03_adaptive_potential_and_evolutionary_rescue_files/figure-commonmark/cell-11-output-1.png" alt/></p><p>Finally, because <code>EcoEvoMovingOptimumModel</code> implements <code>apply_action</code>, we can directly compare typed conservation interventions under stressful warming (<span>$c = 0.20$</span>) in terms of persistence probability, evolutionary rescue, and normalised recovery debt — keeping the decision endpoint firmly anchored in persistence and recovery rather than maximising <span>$N_e$</span> in isolation:</p><pre><code class="language-julia hljs">m_stress = with_parameters(m_rescue, (; optimum_speed=0.20, N0=100.0, F0=0.05,
+                                      lethal_equivalents=0.5))
+
+actions = [
+    (&quot;No intervention&quot;, no_intervention),
+    (&quot;Habitat enhancement (`+r_max`, `1.5x K`)&quot;,
+     HabitatEnhancement(; r_max_delta=0.10, K_multiplier=1.5, cost=12.0)),
+    (&quot;Assisted gene flow (`+V_A`, `-50% F_0`)&quot;,
+     AssistedGeneFlowAction(; V_A_boost=0.35, F_reduction=0.5, N0_boost=15.0, cost=15.0)),
+    (&quot;Corridor connectivity (`1.8x rho`, `+V_M`)&quot;,
+     CorridorConnectivityAction(; rho_multiplier=1.8, V_M_boost=0.012, cost=10.0)),
+]
+
+act_rows = []
+for (lbl, act) in actions
+    m_a = apply_action(m_stress, act)
+    r_a = simulate_stochastic_rescue(m_a; n_reps=200, horizon=60, rng=Xoshiro(123))
+    rd_a = evaluate_resilience(RecoveryDebtResilience(; horizon=60.0, normalized=true), r_a)
+    push!(act_rows, [lbl, critical_speed(m_a), r_a.persistence_prob,
+                     r_a.evolutionary_rescue_prob, rd_a.value, m_a.action_cost])
+end
+md_table([&quot;Management action (`c = 0.20`, `N_0 = 100`)&quot;, &quot;`c_crit`&quot;, &quot;`P(persist)`&quot;,
+          &quot;`P(rescue)`&quot;, &quot;Normalised debt&quot;, &quot;Action cost&quot;], act_rows; digits=3)</code></pre><table><tr><th style="text-align: left">Management action (<code>c = 0.20</code>, <code>N_0 = 100</code>)</th><th style="text-align: right"><code>c_crit</code></th><th style="text-align: right"><code>P(persist)</code></th><th style="text-align: right"><code>P(rescue)</code></th><th style="text-align: right">Normalised debt</th><th style="text-align: right">Action cost</th></tr><tr><td style="text-align: left">No intervention</td><td style="text-align: right">0.242</td><td style="text-align: right">0.05</td><td style="text-align: right">0.05</td><td style="text-align: right">0.463</td><td style="text-align: right">0.0</td></tr><tr><td style="text-align: left">Habitat enhancement (<code>+r_max</code>, <code>1.5x K</code>)</td><td style="text-align: right">0.277</td><td style="text-align: right">0.66</td><td style="text-align: right">0.66</td><td style="text-align: right">0.0</td><td style="text-align: right">12.0</td></tr><tr><td style="text-align: left">Assisted gene flow (<code>+V_A</code>, <code>-50% F_0</code>)</td><td style="text-align: right">0.356</td><td style="text-align: right">0.19</td><td style="text-align: right">0.19</td><td style="text-align: right">0.318</td><td style="text-align: right">15.0</td></tr><tr><td style="text-align: left">Corridor connectivity (<code>1.8x rho</code>, <code>+V_M</code>)</td><td style="text-align: right">0.242</td><td style="text-align: right">0.58</td><td style="text-align: right">0.58</td><td style="text-align: right">0.093</td><td style="text-align: right">10.0</td></tr></table><p>Notice how assisted gene flow immediately raises the deterministic critical speed <span>$c_{\text{crit}}$</span> far above <span>$c = 0.20$</span> by boosting standing <span>$V_{A0}$</span> and relieving initial inbreeding, while habitat enhancement lifts intrinsic growth rate and carrying capacity and corridor connectivity slows drift loss of <span>$V_A$</span>; evaluating all candidate actions on common persistence and recovery-debt metrics directly supports structured conservation decision-making.</p><h2 id="Next-steps"><a class="docs-heading-anchor" href="#Next-steps">Next steps</a><a id="Next-steps-1"></a><a class="docs-heading-anchor-permalink" href="#Next-steps" title="Permalink"></a></h2><ul><li>Return to <a href="../01_pluggable_ne_estimators/">Pluggable effective population size estimators and provenance</a> or <a href="../02_bottlenecks_and_metapopulation_ne/">Bottlenecks, spatial structure, and overlapping-generation effective size</a> to connect empirical <span>$N_e$</span> estimates and life-history models directly into these eco-evolutionary resilience endpoints.</li></ul></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../02_bottlenecks_and_metapopulation_ne/">« Bottlenecks, spatial structure, and overlapping-generation effective size</a><a class="docs-footer-nextpage" href="../../api/">API Reference »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Wednesday 2 December 2026 21:20">Wednesday 2 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
