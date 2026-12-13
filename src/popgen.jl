@@ -1387,6 +1387,35 @@ function EcologicalInterfaces.effective_size(
     return _grm_temporal_ne(def, grm_0.matrix, grm_t.matrix, generations, scope, ploidy)
 end
 
+function _sample_allele_freqs(gm::GenotypeMatrix)
+    G = gm.genotypes
+    n_ind, n_loci = size(G)
+    p = Vector{Float64}(undef, n_loci)
+    for j in 1:n_loci
+        s = 0.0
+        cnt = 0
+        @inbounds for i in 1:n_ind
+            g = G[i, j]
+            if !ismissing(g)
+                s += Float64(g)
+                cnt += 1
+            end
+        end
+        p[j] = cnt > 0 ? s / (2.0 * cnt) : 0.0
+    end
+    return p
+end
+
+"""
+    effective_size(def::InbreedingEffectiveSize, gm_0::GenotypeMatrix, gm_t::GenotypeMatrix;
+                   generations=1.0, scope=:local, ploidy=2, allele_freqs=nothing)
+
+Estimate temporal inbreeding effective size ``N_{e,I}`` from two temporal genotype matrices
+`gm_0` and `gm_t`. When `allele_freqs === nothing`, both VanRaden GRMs are centred and scaled
+against the shared generation-0 base allele frequencies computed from `gm_0` so that
+``F_t`` measures inbreeding accumulated since generation 0 rather than within-sample HWE
+departure.
+"""
 function EcologicalInterfaces.effective_size(
         def::InbreedingEffectiveSize,
         gm_0::GenotypeMatrix, gm_t::GenotypeMatrix;
@@ -1397,8 +1426,9 @@ function EcologicalInterfaces.effective_size(
             AbstractVector{<:Real},
         } = nothing
     )
-    grm0 = vanraden_grm(gm_0; allele_freqs)
-    grmt = vanraden_grm(gm_t; allele_freqs)
+    base_freqs = allele_freqs === nothing ? _sample_allele_freqs(gm_0) : allele_freqs
+    grm0 = vanraden_grm(gm_0; allele_freqs = base_freqs)
+    grmt = vanraden_grm(gm_t; allele_freqs = base_freqs)
     return _grm_temporal_ne(def, grm0, grmt, generations, scope, ploidy)
 end
 

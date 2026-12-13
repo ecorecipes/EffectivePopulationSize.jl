@@ -183,14 +183,17 @@ end
 """
     steady_state_lag(model::EcoEvoMovingOptimumModel; V_A=model.V_A0) -> Float64
 
-Deterministic steady-state phenotypic lag ``L^* = c \\omega^2 / V_A`` for a linearly moving
-optimum ``\\theta(t) = \\theta_0 + c t`` with constant additive genetic variance `V_A`.
+Deterministic steady-state phenotypic lag ``L^* = c (\\omega^2 + V_P) / V_A`` for a linearly
+moving optimum ``\\theta(t) = \\theta_0 + c t`` with constant additive genetic variance `V_A`
+and phenotypic variance ``V_P = V_A + V_E`` under Gaussian stabilizing selection response
+``\\Delta \\bar{z} = \\frac{V_A}{\\omega^2 + V_P} (\\theta - \\bar{z})``.
 """
 function steady_state_lag(model::EcoEvoMovingOptimumModel; V_A::Real = model.V_A0)
     va = _check_nonnegative(V_A, :V_A)
     model.optimum_speed == 0.0 && return 0.0
     va == 0.0 && return sign(model.optimum_speed) * Inf
-    return model.optimum_speed * model.omega2 / va
+    vp = va + model.V_E
+    return model.optimum_speed * (model.omega2 + vp) / va
 end
 
 """
@@ -199,8 +202,10 @@ end
 Approximate steady-state exponential growth rate under a linearly moving optimum:
 
 ```math
-r^* = r_{\\max} - \\frac{V_A + V_E}{2 \\omega^2} - \\frac{c^2 \\omega^2}{2 V_A^2}.
+r^* = r_{\\max} - \\frac{V_P}{2 \\omega^2} - \\frac{c^2 (\\omega^2 + V_P)^2}{2 \\omega^2 V_A^2},
 ```
+
+with ``V_P = V_A + V_E``.
 """
 function long_term_growth_rate(model::EcoEvoMovingOptimumModel; V_A::Real = model.V_A0)
     va = _check_nonnegative(V_A, :V_A)
@@ -208,7 +213,8 @@ function long_term_growth_rate(model::EcoEvoMovingOptimumModel; V_A::Real = mode
     load = vp / (2.0 * model.omega2)
     model.optimum_speed == 0.0 && return model.r_max - load
     va == 0.0 && return -Inf
-    lag_cost = (model.optimum_speed^2 * model.omega2) / (2.0 * va * va)
+    lag = model.optimum_speed * (model.omega2 + vp) / va
+    lag_cost = (lag * lag) / (2.0 * model.omega2)
     return model.r_max - load - lag_cost
 end
 
@@ -218,7 +224,7 @@ end
 Deterministic critical speed of environmental optimum shift for `model`:
 
 ```math
-|c_{\\text{crit}}| = \\frac{V_A}{\\omega^2} \\sqrt{\\max(0, 2 r_{\\max} \\omega^2 - V_P)},
+|c_{\\text{crit}}| = \\frac{V_A}{\\omega^2 + V_P} \\sqrt{\\max(0, 2 r_{\\max} \\omega^2 - V_P)},
 ```
 
 with ``V_P = V_A + V_E``.
@@ -227,7 +233,7 @@ function critical_speed(model::EcoEvoMovingOptimumModel; V_A::Real = model.V_A0)
     va = _check_nonnegative(V_A, :V_A)
     vp = va + model.V_E
     disc = 2.0 * model.r_max * model.omega2 - vp
-    return disc > 0.0 ? (va / model.omega2) * sqrt(disc) : 0.0
+    return disc > 0.0 ? (va / (model.omega2 + vp)) * sqrt(disc) : 0.0
 end
 
 # ==============================================================================
@@ -271,7 +277,7 @@ function _eco_evo_rhs(
     r_inst = model.r_max * dd - (lag * lag + vp) / (2.0 * model.omega2) -
         model.lethal_equivalents * Fc
     dN = Nc > 0.0 ? Nc * r_inst : 0.0
-    dz = (vac / model.omega2) * lag
+    dz = (vac / (model.omega2 + vp)) * lag
     ne = _eval_model_ne(model.ne_definition, Nc, model.ploidy)
     drift_rate = (isfinite(ne) && ne > 1.0e-9) ? (1.0 / (model.ploidy * ne)) :
         (isinf(ne) ? 0.0 : 1.0)
@@ -689,14 +695,7 @@ function EcologicalInterfaces.evaluate_resilience(
         model::EcoEvoMovingOptimumModel
     )
     vp = model.V_A0 + model.V_E
-    base = evaluate_resilience(
-        def,
-        (;
-            r_max = model.r_max, omega2 = model.omega2, V_P = vp,
-            V_A = model.V_A0,
-        )
-    )
-    c_crit = base.value
+    c_crit = critical_speed(model)
     speed = abs(model.optimum_speed)
     return ResilienceEstimate(
         c_crit, def, :critical_speed;
