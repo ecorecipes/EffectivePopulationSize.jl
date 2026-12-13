@@ -206,6 +206,15 @@ import ResilienceCore as RC
             )
             @test isfinite(csd_v.final_extinction_prob)
             @test all(isfinite, csd_v.mean_inbreeding)
+
+            # Regression test for EffectivePopulationSize-001 / PopulationViability-001:
+            # Asymmetric sex ratio (Nf, Nm) = (80, 20) uses Ne = 9*80*20/(4*20 + 2*80) = 60
+            csd_hd_asym = PVA.CSDDiploidMaleCoupling(;
+                initial_alleles = 6.0, sex_ratio_female = 0.8,
+                ne_definition = HaplodiploidEffectiveSize(; female_fraction = 0.8)
+            )
+            st_hd_asym = PVA.init_genetic_state(csd_hd_asym, 100.0, Xoshiro(1))
+            @test st_hd_asym.Ne ≈ 60.0 atol = 1.0e-12
         end
     end
 
