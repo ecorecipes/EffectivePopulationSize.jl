@@ -19,28 +19,50 @@ Simon Frost
 
 ## Why effective population size is not a single number
 
-Effective population size ($N_e$) is not a unique scalar property of a
-biological population. Each operational definition matches a specific
-genetic process — allele-frequency drift, identity-by-descent
-accumulation, linkage disequilibrium, or ancestral lineage coalescence —
-to that of an idealised Wright–Fisher population (Charlesworth 2009;
-Wang, Santiago & Caballero 2016). These definitions coincide in a
-constant-size, randomly mating, unstructured Wright–Fisher population
-with discrete generations, but diverge whenever abundance fluctuates,
-sex ratios or reproductive outputs are skewed, generations overlap, or
-historical demography differs from contemporary drift.
+**Question:** If you have genetic samples from a wild population, which
+effective population size ($N_e$) should you report, and what does each
+estimator tell a conservation manager?
+
+In plain terms, $N_e$ is the size of an idealised population that would
+lose genetic diversity at the same rate as your real population. Because
+drift, inbreeding, linkage, and long-term evolutionary history operate
+on different timescales, $N_e$ is not a single number (Charlesworth
+2009; Wang, Santiago & Caballero 2016). All definitions agree in a
+constant, randomly mating Wright–Fisher population, but they diverge
+whenever population size fluctuates, sex ratios or family sizes are
+skewed, generations overlap, or historical demography differs from
+contemporary drift.
+
+**Key terms used in this tutorial:**
+
+- **Plan I / Plan II sampling** (Waples 1989): two ways of sampling a
+  population over time. In *Plan I*, individuals are sampled
+  non-destructively before reproduction (so sampling noise cancels if
+  the whole population is censused); in *Plan II*, sampling is
+  destructive or drawn from an effectively infinite gamete pool before
+  reproduction.
+- **Linkage disequilibrium (LD) and Burrows’ composite $r^2$**:
+  non-random association of alleles at different unlinked loci created
+  by finite breeding size. Burrows’ composite $\hat{r}^2$ estimates this
+  association from unphased diploid genotypes without needing to know
+  gametic phase.
+- **Identity by descent (IBD) and Genomic Relationship Matrix (GRM)**:
+  two gene copies are IBD when inherited from the same recent ancestor;
+  a GRM (VanRaden 2008) estimates pairwise relatedness and individual
+  inbreeding ($F$) directly from genome-wide marker genotypes referenced
+  to a base population’s allele frequencies.
+- **Site-frequency spectrum (SFS)**: the distribution of allele counts
+  (singletons, doubletons, intermediate-frequency variants) across
+  segregating sites in a sample of chromosomes, reflecting long-term
+  coalescent history over $\sim 4 N_e$ generations.
 
 `EffectivePopulationSize.jl` represents each operational definition as a
-distinct subtype of
-`EcologicalInterfaces.AbstractEffectiveSizeDefinition` and dispatches
-them through a single verb, `effective_size(definition, data)`. Every
-call returns a provenance-annotated `EffectiveSizeEstimate` recording
-the operational definition, point value, per-generation
-variance-retention rate, spatial `scope`, temporal `timescale`,
-provenance `source`, `ploidy`, and edge-case `notes`. This tutorial
-calibrates the population-genetic estimator suite against a neutral
-Wright–Fisher simulation and contrasts contemporary, multi-generation,
-and historical estimates side by side.
+subtype of `EcologicalInterfaces.AbstractEffectiveSizeDefinition` and
+dispatches them through `effective_size(definition, data)`, returning a
+provenance-annotated `EffectiveSizeEstimate` recording `scope`,
+`timescale`, `source`, `ploidy`, and `notes`. Below we calibrate each
+estimator against a neutral Wright–Fisher simulation and compare
+contemporary, multi-generation, and historical estimates side by side.
 
 ``` julia
 using Distributions: Binomial
@@ -217,9 +239,11 @@ md_table(["Estimator", "N_e", "95% CI lower", "95% CI upper", "CI method"],
 Notice two instructive patterns:
 
 - All temporal Plan I/II estimators recover the true Wright–Fisher size
-  $N = 60$ tightly inside their 95% confidence intervals, and the exact
-  multi-generation drift inversion slightly tightens the linearisation
-  because $1 - (1 - 1/(2N))^T < T/(2N)$.
+  $N = 60$ within their 95% confidence intervals; the exact
+  multi-generation drift inversion shifts the point estimate slightly
+  downward relative to the linearised formula because
+  $1 - (1 - 1/(2N))^T < T/(2N)$ (while `ne_ci` uses the same linearised
+  CI bounds).
 - Under lifetime `:monogamy`, expected disequilibrium per parent pair is
   doubled relative to random mating, so specifying the wrong mating
   system roughly doubles the inferred LD effective size. Furthermore,
@@ -304,7 +328,7 @@ md_table(["Inbreeding metric", "Value", "Interpretation"],
            "$(round(mean(genomic_inbreeding(grm_0)); digits=3)) -> $(round(mean(genomic_inbreeding(grm_end)); digits=3))",
            "Referenced to founder allele frequencies"],
           ["WF VanRaden GRM N_{e,I}", est_inb_grm.value,
-           "Recovers N_true = $N_true via genomic IBD"]];
+           "Genomic IBD estimate (300 loci, 10 gen; true N = $N_true)"]];
          digits=4)
 ```
 
@@ -314,7 +338,7 @@ md_table(["Inbreeding metric", "Value", "Interpretation"],
 | Pedigree per-generation Delta F | 0.0471 | Equivalent generational IBD rate |
 | Pedigree N\_{e,I} | 10.6147 | Small captive colony (4 founders) |
 | WF VanRaden GRM mean F (gen 0 -\> gen 10) | -0.013 -\> 0.046 | Referenced to founder allele frequencies |
-| WF VanRaden GRM N\_{e,I} | 83.0844 | Recovers N_true = 60 via genomic IBD |
+| WF VanRaden GRM N\_{e,I} | 83.0844 | Genomic IBD estimate (300 loci, 10 gen; true N = 60) |
 
 Classical analytical demographic corrections further clarify why
 $N_{e,I}$ and $N_{e,V}$ diverge whenever census size changes or

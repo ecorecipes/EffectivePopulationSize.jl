@@ -7,11 +7,32 @@ engine: julia
 
 ## Beyond constant, panmictic, discrete generations
 
-Real conservation populations violate all three idealised Wright–Fisher assumptions:
-abundance fluctuates through severe bottlenecks, individuals inhabit spatially subdivided
-demes linked by asymmetric dispersal, and iteroparous species have overlapping generations
-with age- or stage-dependent survival and fecundity. This tutorial demonstrates how
-`EffectivePopulationSize.jl` analyses each departure:
+**Question:** How quickly does a population lose genetic diversity when its numbers pass
+through a bottleneck, split across connected habitat patches, or span overlapping generations?
+
+Real conservation populations break all three idealised Wright–Fisher assumptions: abundance
+dips through bottlenecks, individuals live in subdivided patches linked by unequal dispersal,
+and long-lived species breed across multiple ages or stages.
+
+**Key terms used in this tutorial:**
+
+- **Cumulative neutral variance retention ($Q_T$)**: the fraction of initial neutral additive
+  genetic variance (or heterozygosity) expected to remain after $T$ generations of drift,
+  $Q_T = \prod_t (1 - 1 / (2 N_e(t)))$.
+- **Reproductive values ($v_i$)**: the long-term relative genetic contribution of each patch
+  (or age/stage class) to future generations, given by the left eigenvector $v^\top M = v^\top$
+  of the backward migration matrix $M$.
+- **Eigenvalue effective size ($N_{e,\lambda}$)**: the asymptotic global effective size of a
+  subdivided population set by the leading non-unit eigenvalue $\lambda_{\max}$ of its
+  non-identity-by-descent transition matrix (Hössjer, Laikre & Ryman 2016).
+- **Quasi-stationary $F_{ST}$**: the equilibrium proportion of total genetic variance found
+  *between* subpopulations rather than within them ($1 - H_S / H_T$) as the metapopulation
+  drifts.
+- **Cohort lifetime reproductive success (LRS)**: the total number of offspring produced over
+  an individual's entire life in a stage- or age-structured life cycle, whose mean and variance
+  ($V_k$) determine overlapping-generation demographic $N_e$.
+
+This tutorial shows how `EffectivePopulationSize.jl` analyses each departure:
 
 1. Exact multi-generation neutral variance retention $Q_T$ versus the classical harmonic-mean
    approximation and calendar-time generation scaling (`bottleneck_ne`,
@@ -258,7 +279,7 @@ When `MatrixProjectionModels.jl` is loaded, `EffectivePopulationSizeMPMExt` acti
 `demographic_ne_from_mpm` and extends `effective_size(::DemographicEffectiveSize, mpm; N)`
 to compute exact Markov-chain cohort lifetime reproductive success (LRS) moments (Caswell
 2011), cohort generation time $T_{\text{cohort}}$, Bienvenu–Legendre generation time
-$T_{\text{BL}}$, lifetime gametic variance $V_k$, and Hill (1972) / Waples, Antao & Luikart
+$T_{\text{BL}}$, lifetime gametic variance $V_k$, and Hill (1972) / Waples, Do & Chopelet
 (2011) demographic effective population size.
 
 We compare four life histories scaled to total census size $N = 250$:

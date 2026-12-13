@@ -16,12 +16,39 @@ Simon Frost
 
 ## Beyond constant, panmictic, discrete generations
 
-Real conservation populations violate all three idealised Wright–Fisher
-assumptions: abundance fluctuates through severe bottlenecks,
-individuals inhabit spatially subdivided demes linked by asymmetric
-dispersal, and iteroparous species have overlapping generations with
-age- or stage-dependent survival and fecundity. This tutorial
-demonstrates how `EffectivePopulationSize.jl` analyses each departure:
+**Question:** How quickly does a population lose genetic diversity when
+its numbers pass through a bottleneck, split across connected habitat
+patches, or span overlapping generations?
+
+Real conservation populations break all three idealised Wright–Fisher
+assumptions: abundance dips through bottlenecks, individuals live in
+subdivided patches linked by unequal dispersal, and long-lived species
+breed across multiple ages or stages.
+
+**Key terms used in this tutorial:**
+
+- **Cumulative neutral variance retention ($Q_T$)**: the fraction of
+  initial neutral additive genetic variance (or heterozygosity) expected
+  to remain after $T$ generations of drift,
+  $Q_T = \prod_t (1 - 1 / (2 N_e(t)))$.
+- **Reproductive values ($v_i$)**: the long-term relative genetic
+  contribution of each patch (or age/stage class) to future generations,
+  given by the left eigenvector $v^\top M = v^\top$ of the backward
+  migration matrix $M$.
+- **Eigenvalue effective size ($N_{e,\lambda}$)**: the asymptotic global
+  effective size of a subdivided population set by the leading non-unit
+  eigenvalue $\lambda_{\max}$ of its non-identity-by-descent transition
+  matrix (Hössjer, Laikre & Ryman 2016).
+- **Quasi-stationary $F_{ST}$**: the equilibrium proportion of total
+  genetic variance found *between* subpopulations rather than within
+  them ($1 - H_S / H_T$) as the metapopulation drifts.
+- **Cohort lifetime reproductive success (LRS)**: the total number of
+  offspring produced over an individual’s entire life in a stage- or
+  age-structured life cycle, whose mean and variance ($V_k$) determine
+  overlapping-generation demographic $N_e$.
+
+This tutorial shows how `EffectivePopulationSize.jl` analyses each
+departure:
 
 1.  Exact multi-generation neutral variance retention $Q_T$ versus the
     classical harmonic-mean approximation and calendar-time generation
@@ -49,7 +76,9 @@ random mating, and no mutation, migration, or selection, expected
 additive genetic variance decays geometrically with constant diploid
 effective size $N_e$ as:
 
-$$\frac{V_A(T)}{V_A(0)} = \left(1 - \frac{1}{2 N_e}\right)^T.$$
+$$
+\frac{V_A(T)}{V_A(0)} = \left(1 - \frac{1}{2 N_e}\right)^T.
+$$
 
 Reproducing the classic 100- and 500-generation reference table via
 `bottleneck_calendar_retention` highlights how steeply drift erodes
@@ -101,8 +130,10 @@ For a time-varying per-generation effective size trajectory
 $N_e(0), \dots, N_e(T-1)$ under independent neutral drift increments,
 cumulative variance retention is
 
-$$Q_T = \prod_{t=0}^{T-1}\left(1 - \frac{1}{2 N_e(t)}\right), \qquad
-N_e^{(T)} = \frac{1}{2\left(1 - Q_T^{1/T}\right)}.$$
+$$
+Q_T = \prod_{t=0}^{T-1}\left(1 - \frac{1}{2 N_e(t)}\right), \qquad
+N_e^{(T)} = \frac{1}{2\left(1 - Q_T^{1/T}\right)}.
+$$
 
 When every $N_e(t)$ is large, $N_e^{(T)}$ is closely approximated by the
 harmonic mean $\left(\frac{1}{T} \sum_t N_e(t)^{-1}\right)^{-1}$. During
