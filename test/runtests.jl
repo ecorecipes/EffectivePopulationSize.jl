@@ -370,20 +370,26 @@ end
         @test est_hd_eq.value < N_hd
         @test est_hd_eq.ploidy == 2
         @test est_hd_eq.retention_rate ≈ 1.0 - 1.0 / (2.0 * est_hd_eq.value) atol = 1.0e-12
-        # Male bottlenecks reduce haplodiploid N_e more strongly than equal female bottlenecks
-        @test haplodiploid_ne(80.0, 20.0).value ≈ 40.0 atol = 1.0e-12
-        @test haplodiploid_ne(20.0, 80.0).value ≈ 60.0 atol = 1.0e-12
-        @test haplodiploid_ne(80.0, 20.0).value < haplodiploid_ne(20.0, 80.0).value
-        # Even at the maximizing sex ratio p_f = sqrt(2) - 1, N_e < N
-        pf_opt = sqrt(2.0) - 1.0
+        # Female bottlenecks reduce haplodiploid N_e more strongly than equal male bottlenecks
+        # Wright (1933): 1/N_e = 4/(9 N_f) + 2/(9 N_m), i.e., N_e = 9 N_f N_m / (4 N_m + 2 N_f)
+        @test haplodiploid_ne(80.0, 20.0).value ≈ 60.0 atol = 1.0e-12
+        @test haplodiploid_ne(20.0, 80.0).value ≈ 40.0 atol = 1.0e-12
+        @test haplodiploid_ne(20.0, 80.0).value < haplodiploid_ne(80.0, 20.0).value
+        @test effective_size(HaplodiploidEffectiveSize(0.8), 100.0).value ≈ 60.0 atol = 1.0e-12
+        @test effective_size(HaplodiploidEffectiveSize(0.2), 100.0).value ≈ 40.0 atol = 1.0e-12
+        # Even at the maximizing sex ratio p_f = 2 - sqrt(2), N_e < N
+        pf_opt = 2.0 - sqrt(2.0)
         def_hd_opt = HaplodiploidEffectiveSize(pf_opt)
         @test effective_size(def_hd_opt, N_hd).value < N_hd
         @test effective_size(def_hd_opt, N_hd).value > est_hd_eq.value
+        @test effective_size(def_hd_opt, N_hd).value ≈
+            N_hd * 9.0 * (3.0 - 2.0 * sqrt(2.0)) / 2.0 atol = 1.0e-12
 
         def_hd = HaplodiploidEffectiveSize(; female_fraction = 0.5)
         @test def_hd isa AbstractEffectiveSizeDefinition
         @test effective_size(def_hd, N_hd).value ≈ 0.75 * N_hd atol = 1.0e-12
-        @test effective_size(def_hd, 80.0, 20.0).value ≈ 40.0 atol = 1.0e-12
+        @test effective_size(def_hd, 80.0, 20.0).value ≈ 60.0 atol = 1.0e-12
+        @test effective_size(def_hd, 20.0, 80.0).value ≈ 40.0 atol = 1.0e-12
         @test effective_size(def_hd, 0.0).value == 0.0
         @test effective_size(def_hd, 50.0, 0.0).value == 0.0
         @test_throws EffectiveSizeDomainError HaplodiploidEffectiveSize(;

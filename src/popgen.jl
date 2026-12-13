@@ -1591,7 +1591,7 @@ Wright's (1933) / Zayed & Packer's (2005) effective population size for haplodip
 species (diploid females `N_females > 0`, haploid males `N_males > 0`):
 
 ```math
-N_e = \\frac{9 N_f N_m}{4 N_f + 2 N_m}.
+N_e = \\frac{9 N_f N_m}{4 N_m + 2 N_f}.
 ```
 
 Reported on the standard diploid autosomal-equivalent drift scale (`ploidy = 2`,
@@ -1601,7 +1601,7 @@ per-generation retention ``1 - 1 / (2 N_e)``). At an equal breeding sex ratio
 function haplodiploid_ne(N_females::Real, N_males::Real; scope::Symbol = :local)
     nf = _check_positive(N_females, :N_females)
     nm = _check_positive(N_males, :N_males)
-    ne = (9.0 * nf * nm) / (4.0 * nf + 2.0 * nm)
+    ne = (9.0 * nf * nm) / (4.0 * nm + 2.0 * nf)
     ret = max(0.0, 1.0 - 1.0 / (2.0 * ne))
     def = HaplodiploidEffectiveSize(; female_fraction = nf / (nf + nm))
     return EffectiveSizeEstimate(

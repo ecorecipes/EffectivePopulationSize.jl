@@ -255,7 +255,7 @@ haplodiploid (and X-linked) genetic systems (Wright 1933; Crow & Kimura 1970; Za
 Packer 2005), where females are diploid and males are haploid:
 
 ```math
-N_e = \\frac{9 N_f N_m}{4 N_f + 2 N_m}.
+N_e = \\frac{9 N_f N_m}{4 N_m + 2 N_f}.
 ```
 
 Reported on the standard diploid autosomal-equivalent scale (`ploidy = 2`, per-generation
@@ -310,7 +310,7 @@ function EcologicalInterfaces.effective_size(
     end
     nf = def.female_fraction * Nf_tot
     nm = (1.0 - def.female_fraction) * Nf_tot
-    ne = (9.0 * nf * nm) / (4.0 * nf + 2.0 * nm)
+    ne = (9.0 * nf * nm) / (4.0 * nm + 2.0 * nf)
     ret = max(0.0, 1.0 - 1.0 / (2.0 * ne))
     note = isempty(notes) ?
         "Wright haplodiploid effective size (female_fraction=$(def.female_fraction), autosomal-equivalent ploidy=2)" :
@@ -346,7 +346,7 @@ function EcologicalInterfaces.effective_size(
                 "zero breeding females or males" : String(notes)
         )
     end
-    ne = (9.0 * nf * nm) / (4.0 * nf + 2.0 * nm)
+    ne = (9.0 * nf * nm) / (4.0 * nm + 2.0 * nf)
     ret = max(0.0, 1.0 - 1.0 / (2.0 * ne))
     note = isempty(notes) ?
         "Wright haplodiploid effective size (N_f=$nf, N_m=$nm, autosomal-equivalent ploidy=2)" :
