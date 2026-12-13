@@ -320,7 +320,7 @@ extends `effective_size(::DemographicEffectiveSize, mpm; N)` to compute
 exact Markov-chain cohort lifetime reproductive success (LRS) moments
 (Caswell 2011), cohort generation time $T_{\text{cohort}}$,
 Bienvenu–Legendre generation time $T_{\text{BL}}$, lifetime gametic
-variance $V_k$, and Hill (1972) / Waples, Antao & Luikart (2011)
+variance $V_k$, and Hill (1972) / Waples, Do & Chopelet (2011)
 demographic effective population size.
 
 We compare four life histories scaled to total census size $N = 250$:

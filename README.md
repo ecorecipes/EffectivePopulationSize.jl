@@ -23,7 +23,7 @@ Effective population size is not a single number: variance ($N_{e,V}$), inbreedi
   - Continuous-time RK4 solver (`simulate_eco_evo`), analytical steady-state benchmarks (`steady_state_lag`, `long_term_growth_rate`, `critical_speed`), and finite-$N$ stochastic individual-level birth–death / Wright–Fisher simulator (`simulate_stochastic_rescue`) paired via Common Random Numbers with a matched non-evolving counterfactual.
   - Pluggable `EcologicalInterfaces.evaluate_resilience` endpoints (`CriticalSpeedResilience`, `PersistenceResilience`, `EvolutionaryRescueResilience`, `RecoveryDebtResilience`) and decision-adapter verbs (`with_parameters`, `apply_action`, `simulate`, `outcome`).
 - **Weak-dependency ecosystem bridges (`ext/`)**:
-  - `MatrixProjectionModels.jl`: Hill (1972) / Caswell (2011) / Waples–Antao–Luikart (2011) overlapping-generation cohort LRS variance and demographic $N_e$.
+  - `MatrixProjectionModels.jl`: Hill (1972) / Caswell (2011) / Waples, Do & Chopelet (2011) overlapping-generation cohort LRS variance and demographic $N_e$.
   - `IntegralProjectionModels.jl`: continuous-stage cohort demographic $N_e$.
   - `PopulationViability.jl`: direct calibration of `ParametricInbreedingCoupling`, `ExtinctionVortexSpec`, and `GeneticRescueSpec`.
   - `EcologicalMonitoring.jl`: temporal/LD $N_e$ estimator precision from monitoring sample sizes and uncertainty propagation from fitted CMR/abundance models.

@@ -4,7 +4,7 @@
 Weak-dependency extension bridging `EffectivePopulationSize.jl` and
 `MatrixProjectionModels.jl`: computes exact overlapping-generation Markov-chain lifetime
 reproductive success (LRS) moments, cohort generation time `T_cohort`, Hill (1972) /
-Waples, Antao & Luikart (2011) demographic effective population size, and `Ne/N` ratios
+Waples, Do & Chopelet (2011) demographic effective population size, and `Ne/N` ratios
 from `MatrixProjectionModel` and `MPMProblem`, and extends
 `EcologicalInterfaces.effective_size(::DemographicEffectiveSize, ...)`.
 """
@@ -16,7 +16,7 @@ using LinearAlgebra: I, dot, eigvals
 using MatrixProjectionModels: MPMProblem, MatrixProjectionModel, eigenanalysis_full
 
 # Exact Markov-chain cohort LRS moments (Caswell 2011) and Hill (1972) /
-# Waples, Antao & Luikart (2011) overlapping-generation N_e.
+# Waples, Do & Chopelet (2011) overlapping-generation N_e.
 function _hill_cohort_ne(
         U::AbstractMatrix{<:Real}, R::AbstractMatrix{<:Real}, N::Real;
         sex_ratio::Real = 0.5, offspring_variance_ratio::Real = 1.0,

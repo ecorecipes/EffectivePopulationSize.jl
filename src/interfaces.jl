@@ -367,7 +367,7 @@ end
                             scope=:local) -> NamedTuple
 
 Compute overlapping-generation demographic effective population size (Hill 1972; Caswell
-2011; Waples, Antao & Luikart 2011) directly from a `MatrixProjectionModel` or
+2011; Waples, Do & Chopelet 2011) directly from a `MatrixProjectionModel` or
 `MPMProblem`, returning cohort generation time `T_cohort`, lifetime reproductive success
 mean `R0` and variance `V_k`, `ne_nc_ratio`, and an [`EffectiveSizeEstimate`](@ref).
 

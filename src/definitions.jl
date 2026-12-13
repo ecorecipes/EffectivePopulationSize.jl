@@ -52,7 +52,7 @@ end
 Pluggable demographic effective population size definition
 (`<:` `EcologicalInterfaces.AbstractEffectiveSizeDefinition`) capturing unequal sex ratio,
 offspring-number overdispersion, and overlapping-generation life history (Hill 1972;
-Crow & Denniston 1988; Waples, Antao & Luikart 2011).
+Crow & Denniston 1988; Waples, Do & Chopelet 2011).
 
 When applied to a scalar census size `N`, computes the closed-form separate-sexes Crow &
 Denniston effective size `N_e = 4 * p_f * (1 - p_f) * N / ((1 + phi) / 2)` where `p_f` is
