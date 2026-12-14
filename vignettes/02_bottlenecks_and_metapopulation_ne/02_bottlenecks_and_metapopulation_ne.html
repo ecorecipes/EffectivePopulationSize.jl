@@ -2,16 +2,19 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en-GB" xml:lang="en-GB">
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc" />
+  <meta name="generator" content="pandoc 3.10" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Simon Frost" />
   <title>Bottlenecks, spatial structure, and overlapping-generation effective size</title>
   <style>
 
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 
 ul.task-list[class]{list-style: none;}
@@ -149,12 +152,50 @@ via <code>MatrixProjectionModels</code></a></li>
 </nav>
 <h1 id="beyond-constant-panmictic-discrete-generations">Beyond constant,
 panmictic, discrete generations</h1>
-<p>Real conservation populations violate all three idealised
-Wright–Fisher assumptions: abundance fluctuates through severe
-bottlenecks, individuals inhabit spatially subdivided demes linked by
-asymmetric dispersal, and iteroparous species have overlapping
-generations with age- or stage-dependent survival and fecundity. This
-tutorial demonstrates how <code>EffectivePopulationSize.jl</code>
+<p><strong>Question:</strong> How quickly does a population lose genetic
+diversity when its numbers pass through a bottleneck, split across
+connected habitat patches, or span overlapping generations?</p>
+<p>Real conservation populations break all three idealised Wright–Fisher
+assumptions: abundance dips through bottlenecks, individuals live in
+subdivided patches linked by unequal dispersal, and long-lived species
+breed across multiple ages or stages.</p>
+<p><strong>Key terms used in this tutorial:</strong></p>
+<ul>
+<li><strong>Cumulative neutral variance retention
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mi>T</mi></msub><annotation encoding="application/x-tex">Q_T</annotation></semantics></math>)</strong>:
+the fraction of initial neutral additive genetic variance (or
+heterozygosity) expected to remain after
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+generations of drift,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mi>T</mi></msub><mo>=</mo><msub><mo>∏</mo><mi>t</mi></msub><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><msub><mi>N</mi><mi>e</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Q_T = \prod_t (1 - 1 / (2 N_e(t)))</annotation></semantics></math>.</li>
+<li><strong>Reproductive values
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>i</mi></msub><annotation encoding="application/x-tex">v_i</annotation></semantics></math>)</strong>:
+the long-term relative genetic contribution of each patch (or age/stage
+class) to future generations, given by the left eigenvector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>v</mi><mi>⊤</mi></msup><mi>M</mi><mo>=</mo><msup><mi>v</mi><mi>⊤</mi></msup></mrow><annotation encoding="application/x-tex">v^\top M = v^\top</annotation></semantics></math>
+of the backward migration matrix
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>.</li>
+<li><strong>Eigenvalue effective size
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mrow><mi>e</mi><mo>,</mo><mi>λ</mi></mrow></msub><annotation encoding="application/x-tex">N_{e,\lambda}</annotation></semantics></math>)</strong>:
+the asymptotic global effective size of a subdivided population set by
+the leading non-unit eigenvalue
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi mathvariant="normal">max</mi></msub><annotation encoding="application/x-tex">\lambda_{\max}</annotation></semantics></math>
+of its non-identity-by-descent transition matrix (Hössjer, Laikre &amp;
+Ryman 2016).</li>
+<li><strong>Quasi-stationary
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mrow><mi>S</mi><mi>T</mi></mrow></msub><annotation encoding="application/x-tex">F_{ST}</annotation></semantics></math></strong>:
+the equilibrium proportion of total genetic variance found
+<em>between</em> subpopulations rather than within them
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><msub><mi>H</mi><mi>S</mi></msub><mi>/</mi><msub><mi>H</mi><mi>T</mi></msub></mrow><annotation encoding="application/x-tex">1 - H_S / H_T</annotation></semantics></math>)
+as the metapopulation drifts.</li>
+<li><strong>Cohort lifetime reproductive success (LRS)</strong>: the
+total number of offspring produced over an individual’s entire life in a
+stage- or age-structured life cycle, whose mean and variance
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mi>k</mi></msub><annotation encoding="application/x-tex">V_k</annotation></semantics></math>)
+determine overlapping-generation demographic
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>e</mi></msub><annotation encoding="application/x-tex">N_e</annotation></semantics></math>.</li>
+</ul>
+<p>This tutorial shows how <code>EffectivePopulationSize.jl</code>
 analyses each departure:</p>
 <ol type="1">
 <li>Exact multi-generation neutral variance retention
@@ -186,7 +227,9 @@ additive genetic variance decays geometrically with constant diploid
 effective size
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>e</mi></msub><annotation encoding="application/x-tex">N_e</annotation></semantics></math>
 as:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>V</mi><mi>A</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo stretchy="false" form="postfix">)</mo></mrow><mrow><msub><mi>V</mi><mi>A</mi></msub><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mfrac><mn>1</mn><mrow><mn>2</mn><msub><mi>N</mi><mi>e</mi></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>T</mi></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">\frac{V_A(T)}{V_A(0)} = \left(1 - \frac{1}{2 N_e}\right)^T.</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><msub><mi>V</mi><mi>A</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo stretchy="false" form="postfix">)</mo></mrow><mrow><msub><mi>V</mi><mi>A</mi></msub><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mfrac><mn>1</mn><mrow><mn>2</mn><msub><mi>N</mi><mi>e</mi></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>T</mi></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\frac{V_A(T)}{V_A(0)} = \left(1 - \frac{1}{2 N_e}\right)^T.
+</annotation></semantics></math></p>
 <p>Reproducing the classic 100- and 500-generation reference table via
 <code>bottleneck_calendar_retention</code> highlights how steeply drift
 erodes standing variation when
@@ -260,8 +303,10 @@ bottleneck recurrence vs. harmonic mean and calendar time</h1>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mi>e</mi></msub><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>N</mi><mi>e</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N_e(0), \dots, N_e(T-1)</annotation></semantics></math>
 under independent neutral drift increments, cumulative variance
 retention is</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mi>T</mi></msub><mo>=</mo><munderover><mo>∏</mo><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>T</mi><mo>−</mo><mn>1</mn></mrow></munderover><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mfrac><mn>1</mn><mrow><mn>2</mn><msub><mi>N</mi><mi>e</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msubsup><mi>N</mi><mi>e</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo stretchy="false" form="postfix">)</mo></mrow></msubsup><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msubsup><mi>Q</mi><mi>T</mi><mrow><mn>1</mn><mi>/</mi><mi>T</mi></mrow></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">Q_T = \prod_{t=0}^{T-1}\left(1 - \frac{1}{2 N_e(t)}\right), \qquad
-N_e^{(T)} = \frac{1}{2\left(1 - Q_T^{1/T}\right)}.</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mi>T</mi></msub><mo>=</mo><munderover><mo>∏</mo><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>T</mi><mo>−</mo><mn>1</mn></mrow></munderover><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mfrac><mn>1</mn><mrow><mn>2</mn><msub><mi>N</mi><mi>e</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msubsup><mi>N</mi><mi>e</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mo stretchy="false" form="postfix">)</mo></mrow></msubsup><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msubsup><mi>Q</mi><mi>T</mi><mrow><mn>1</mn><mi>/</mi><mi>T</mi></mrow></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+Q_T = \prod_{t=0}^{T-1}\left(1 - \frac{1}{2 N_e(t)}\right), \qquad
+N_e^{(T)} = \frac{1}{2\left(1 - Q_T^{1/T}\right)}.
+</annotation></semantics></math></p>
 <p>When every
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mi>e</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">N_e(t)</annotation></semantics></math>
 is large,
@@ -648,8 +693,8 @@ Bienvenu–Legendre generation time
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mtext mathvariant="normal">BL</mtext></msub><annotation encoding="application/x-tex">T_{\text{BL}}</annotation></semantics></math>,
 lifetime gametic variance
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mi>k</mi></msub><annotation encoding="application/x-tex">V_k</annotation></semantics></math>,
-and Hill (1972) / Waples, Antao &amp; Luikart (2011) demographic
-effective population size.</p>
+and Hill (1972) / Waples, Do &amp; Chopelet (2011) demographic effective
+population size.</p>
 <p>We compare four life histories scaled to total census size
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>250</mn></mrow><annotation encoding="application/x-tex">N = 250</annotation></semantics></math>:</p>
 <ol type="1">

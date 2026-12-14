@@ -67,7 +67,7 @@ When neutral post-drift replicates `drift_replicates` are provided, `effective_s
 
 ## 5. Weak-Dependency Ecosystem Bridges
 
-- **`MatrixProjectionModels.jl`**: [`demographic_ne_from_mpm`](@ref) and `effective_size(DemographicEffectiveSize(), mpm; N)` compute exact Markov-chain cohort lifetime reproductive success moments, cohort generation time, and Hill (1972) / Waples–Antao–Luikart (2011) demographic ``N_e``.
+- **`MatrixProjectionModels.jl`**: [`demographic_ne_from_mpm`](@ref) and `effective_size(DemographicEffectiveSize(), mpm; N)` compute exact Markov-chain cohort lifetime reproductive success moments, cohort generation time, and Hill (1972) / Waples, Do & Chopelet (2011) demographic ``N_e``.
 - **`IntegralProjectionModels.jl`**: [`demographic_ne_from_ipm`](@ref) and `effective_size(DemographicEffectiveSize(), ipm)` extend the same continuous-stage cohort calculation to discretized survival and fecundity kernels.
 - **`PopulationViability.jl`**: [`pva_inbreeding_coupling`](@ref), [`pva_extinction_vortex_spec`](@ref), and [`pva_genetic_rescue_spec`](@ref) convert any `EffectiveSizeEstimate`, estimator result, or `AbstractEffectiveSizeDefinition` directly into PVA workflows.
 - **`EcologicalMonitoring.jl`**: [`monitoring_ne_precision`](@ref) and [`effective_size_from_monitoring`](@ref) link monitoring sample sizes and fitted abundance/CMR parameter uncertainty to ``N_e`` precision and confidence intervals.

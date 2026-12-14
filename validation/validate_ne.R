@@ -3,7 +3,7 @@
 #
 # Cross-validates:
 #   1. Overlapping-generation stage-structured demography (CRAN `popbio`) and
-#      Hill (1972) / Caswell (2011) / Waples-Antao-Luikart (2011) cohort N_e.
+#      Hill (1972) / Caswell (2011) / Waples, Do & Chopelet (2011) cohort N_e.
 #   2. Coupled eco-evolutionary moving-optimum ODE trajectories (CRAN `deSolve`).
 #   3. Independent R implementations of:
 #      - Waples (1989) Plan I/II temporal F_c, F_k, and Jorde-Ryman (2007) F_s + CIs.

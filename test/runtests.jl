@@ -660,14 +660,60 @@ end
         L_star = steady_state_lag(m_bench)
         r_star = long_term_growth_rate(m_bench)
         c_crit = critical_speed(m_bench)
-        @test L_star ≈ 0.1 * 4.0 / 0.5
-        @test r_star ≈ 0.35 - 1.0 / 8.0 - (0.01 * 4.0) / (2.0 * 0.25)
-        @test c_crit ≈ (0.5 / 4.0) * sqrt(2.0 * 0.35 * 4.0 - 1.0)
+        vp = 0.5 + 0.5
+        @test L_star ≈ 0.1 * (4.0 + vp) / 0.5
+        @test r_star ≈ 0.35 - vp / (2.0 * 4.0) - (L_star^2) / (2.0 * 4.0)
+        @test c_crit ≈ (0.5 / (4.0 + vp)) * sqrt(2.0 * 0.35 * 4.0 - vp)
 
         traj = simulate_eco_evo(m_bench; dt = 0.05)
         @test isapprox(traj.lag[end], L_star; atol = 1.0e-4)
         @test isapprox(traj.growth_rate[end], r_star; atol = 1.0e-4)
         @test traj.V_A[end] ≈ 0.5 atol = 1.0e-10
+
+        # EffectivePopulationSize-002: deterministic skeleton at c = c_crit has r_star == 0; c = 0.15 unsustainable
+        m_crit = EcoEvoMovingOptimumModel(;
+            r_max = 0.35, omega2 = 4.0, V_E = 0.5, V_M = 0.0,
+            carrying_capacity = Inf, optimum_speed = c_crit,
+            N0 = 100.0, z0 = 0.0, V_A0 = 0.5,
+            ne_definition = FixedEffectiveSize(Inf), tspan = (0.0, 200.0)
+        )
+        @test abs(long_term_growth_rate(m_crit)) < 1.0e-12
+        m_unsust = EcoEvoMovingOptimumModel(;
+            r_max = 0.35, omega2 = 4.0, V_E = 0.5, V_M = 0.0,
+            carrying_capacity = Inf, optimum_speed = 0.15,
+            N0 = 100.0, z0 = 0.0, V_A0 = 0.5,
+            ne_definition = FixedEffectiveSize(Inf), tspan = (0.0, 100.0)
+        )
+        @test !evaluate_resilience(CriticalSpeedResilience(), m_unsust).metadata.sustainable
+
+        # EffectivePopulationSize-003: GRM temporal Ne uses shared gen-0 base allele frequencies
+        rng_wf = Xoshiro(2026)
+        N_wf = 50
+        L_wf = 2000
+        p0 = fill(0.5, L_wf)
+        G0 = [Int((rand(rng_wf) < p0[j]) + (rand(rng_wf) < p0[j])) for i in 1:N_wf, j in 1:L_wf]
+        Gcurr = copy(G0)
+        for _ in 1:10
+            Gnext = Matrix{Int}(undef, N_wf, L_wf)
+            for i in 1:N_wf
+                p1 = rand(rng_wf, 1:N_wf)
+                p2 = rand(rng_wf, 1:N_wf)
+                for j in 1:L_wf
+                    g1 = Gcurr[p1, j]
+                    a1 = g1 == 2 ? 1 : (g1 == 0 ? 0 : Int(rand(rng_wf) < 0.5))
+                    g2 = Gcurr[p2, j]
+                    a2 = g2 == 2 ? 1 : (g2 == 0 ? 0 : Int(rand(rng_wf) < 0.5))
+                    Gnext[i, j] = a1 + a2
+                end
+            end
+            Gcurr = Gnext
+        end
+        est_grm_wf = effective_size(
+            InbreedingEffectiveSize(), GenotypeMatrix(G0), GenotypeMatrix(Gcurr);
+            generations = 10.0
+        )
+        @test isfinite(est_grm_wf.value)
+        @test 25.0 < est_grm_wf.value < 90.0
 
         # CriticalSpeedResilience matches EcologicalInterfaces baseline
         cs_est = evaluate_resilience(CriticalSpeedResilience(), m_bench)

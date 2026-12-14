@@ -19,12 +19,40 @@ Simon Frost
 
 ## From neutral diversity to adaptive capacity and persistence
 
-Neutral effective population size ($N_e$) quantifies the rate at which
-genetic variation is lost through drift, but it does not by itself
-measure how much heritable adaptive variation is currently aligned with
-environmental selection, nor whether adaptation can outpace a changing
-environment before demographic collapse. A resilience-centred modelling
-workflow therefore distinguishes:
+**Question:** Can a small population evolve fast enough to survive a
+changing climate, and which conservation actions actually prevent
+extinction?
+
+Neutral effective population size ($N_e$) tells us how fast genetic
+variation is lost to drift, but by itself it does not tell us whether
+heritable variation is aligned with environmental selection or whether
+adaptation can keep pace before demographic collapse.
+
+**Key terms used in this tutorial:**
+
+- **Genetic covariance matrix ($\mathbf{G}$)**: a symmetric matrix whose
+  diagonal entries give heritable additive genetic variances of traits
+  and whose off-diagonal entries measure genetic correlations that can
+  help or hinder joint evolution.
+- **Conditional evolvability ($c(\boldsymbol{\beta})$)** (Hansen & Houle
+  2008): the heritable capacity of a trait combination to respond along
+  selection gradient $\boldsymbol{\beta}$ when all genetically
+  correlated orthogonal traits are held fixed by stabilising selection.
+- **Bulmer effect**: the temporary reduction in additive genetic
+  variance $V_A$ caused by negative linkage disequilibrium built up
+  under stabilising selection.
+- **Common Random Numbers (CRN)**: running two competing scenarios (here
+  an evolving population and a non-evolving counterfactual with
+  $V_A = 0$) with identical random shocks so differences isolate the
+  true effect of evolution without extra Monte Carlo noise.
+- **Critical speed ($c_{\text{crit}}$)**: the maximum rate of
+  environmental optimum shift a population can track in deterministic
+  equilibrium at its initial genetic variance $V_{A0}$ before lag load
+  exceeds intrinsic growth $r_{\max}$.
+- **Recovery debt**: the cumulative shortfall in population abundance
+  below a reference level integrated over the assessment horizon.
+
+A resilience-centred modelling workflow therefore distinguishes:
 
 1.  **Standing directional adaptive potential**: Lande’s (1979) response
     $\Delta\bar{\mathbf{z}} = \mathbf{G}\boldsymbol{\beta}$, Hansen &
@@ -196,7 +224,9 @@ population-genetics standards) defines a directional variance-retention
 effective size holding the environment $E$ and gradient
 $\boldsymbol{\beta}(E)$ fixed across a neutral drift transition:
 
-$$N_{e,\mathrm{adapt}}(E) = \frac{A(E)}{2\left[A(E) - \mathbb{E}_{\mathrm{drift}}\!\left(A'(E)\right)\right]}.$$
+$$
+N_{e,\mathrm{adapt}}(E) = \frac{A(E)}{2\left[A(E) - \mathbb{E}_{\mathrm{drift}}\!\left(A'(E)\right)\right]}.
+$$
 
 If drift shrinks $\mathbf{G}$ by a scalar factor,
 $N_{e,\mathrm{adapt}}(E)$ collapses to trace-based $N_{e,AV}$ and adds
@@ -300,24 +330,31 @@ We now couple quantitative-genetic evolution to population growth under
 a linearly moving environmental optimum $\theta(t) = \theta_0 + c t$
 (`EcoEvoMovingOptimumModel`):
 
-$$\frac{dN}{dt} = N\left[r_{\max}\!\left(1 - \frac{N}{K}\right) - \frac{(\bar{z} - \theta(t))^2 + V_A + V_E}{2\omega^2} - B F\right],
+$$
+\frac{dN}{dt} = N\left[r_{\max}\!\left(1 - \frac{N}{K}\right) - \frac{(\bar{z} - \theta(t))^2 + V_A + V_E}{2\omega^2} - B F\right],
 \qquad
-\frac{d\bar{z}}{dt} = \frac{V_A}{\omega^2}(\theta(t) - \bar{z}),$$
+\frac{d\bar{z}}{dt} = \frac{V_A}{\omega^2 + V_P}(\theta(t) - \bar{z}),
+$$
 
-$$\frac{dV_A}{dt} = V_M - \frac{V_A}{2 N_e(t)} + \mathcal{S}_A(t),
+$$
+\frac{dV_A}{dt} = V_M - \frac{V_A}{2 N_e(t)} + \mathcal{S}_A(t),
 \qquad
-\frac{dF}{dt} = \frac{1 - F}{2 N_e(t)}.$$
+\frac{dF}{dt} = \frac{1 - F}{2 N_e(t)}.
+$$
 
-First, under constant $V_A$ ($K = \infty$, $N_e = \infty$, $V_M = 0$),
-`simulate_eco_evo` converges smoothly to the analytical steady-state
-phenotypic lag $L^* = c \omega^2 / V_A$, long-term growth rate $r^*$,
-and deterministic critical speed
-$|c_{\text{crit}}| = (V_A / \omega^2)\sqrt{2 r_{\max} \omega^2 - V_P}$.
-Next, adding finite carrying capacity $K = 250$, proportional drift
-closure $N_e(t) = 0.25 N(t)$, Bulmer stabilising-selection variance
-erosion, and inbreeding depression ($B = 1.2$) reveals the nonlinear
-eco-evolutionary extinction feedback loop when the speed of
-environmental change approaches or exceeds $c_{\text{crit}}$.
+With phenotypic variance $V_P = V_A + V_E$, both the deterministic ODE
+and the discrete-time stochastic simulator use the same Gaussian-fitness
+selection response $V_A / (\omega^2 + V_P)$ (Lande 1979; Bürger & Lynch
+1995). Under constant $V_A$ ($K = \infty$, $N_e = \infty$, $V_M = 0$,
+$B = 0$), `simulate_eco_evo` converges smoothly to the analytical
+steady-state phenotypic lag $L^* = c(\omega^2 + V_P) / V_A$, long-term
+growth rate $r^*$, and deterministic critical speed
+$|c_{\text{crit}}| = \frac{V_A}{\omega^2 + V_P}\sqrt{2 r_{\max}\omega^2 - V_P}$.
+Adding finite carrying capacity $K = 250$, proportional drift closure
+$N_e(t) = 0.25 N(t)$, Bulmer stabilising-selection variance erosion, and
+inbreeding depression ($B = 1.2$) then shows why the initial baseline
+$c_{\text{crit}}(V_{A0})$ is an upper bound rather than a guarantee once
+$V_A(t)$ erodes and inbreeding $F(t)$ builds up.
 
 ``` julia
 # Benchmark: constant V_A, K = Inf
@@ -349,29 +386,40 @@ tr_slow = simulate_eco_evo(m_slow; dt=0.05)
 tr_bulmer = simulate_eco_evo(m_bulmer; dt=0.05)
 tr_fast = simulate_eco_evo(m_fast; dt=0.05)
 
-md_table(["Deterministic regime", "Speed c", "c_crit", "Terminal lag", "Terminal N",
-          "Terminal V_A", "Recovery debt"],
+md_table(["Deterministic regime", "Speed c", "Initial c_crit", "Terminal c_crit",
+          "Terminal lag", "Terminal N", "Terminal V_A", "Recovery debt"],
          [["Analytic benchmark (K=Inf, V_A const)", m_bench.optimum_speed, cs_bench.value,
-           tr_bench.lag[end], tr_bench.final_abundance, tr_bench.V_A[end],
-           tr_bench.recovery_debt],
+           critical_speed(m_bench; V_A=tr_bench.V_A[end]), tr_bench.lag[end],
+           tr_bench.final_abundance, tr_bench.V_A[end], tr_bench.recovery_debt],
           ["Coupled moderate warming (c=0.14)", m_slow.optimum_speed, critical_speed(m_slow),
-           tr_slow.lag[end], tr_slow.final_abundance, tr_slow.V_A[end],
-           tr_slow.recovery_debt],
+           critical_speed(m_slow; V_A=tr_slow.V_A[end]), tr_slow.lag[end],
+           tr_slow.final_abundance, tr_slow.V_A[end], tr_slow.recovery_debt],
           ["Coupled + Bulmer + inbreeding (B=1.2)", m_bulmer.optimum_speed,
-           critical_speed(m_bulmer), tr_bulmer.lag[end], tr_bulmer.final_abundance,
-           tr_bulmer.V_A[end], tr_bulmer.recovery_debt],
+           critical_speed(m_bulmer), critical_speed(m_bulmer; V_A=tr_bulmer.V_A[end]),
+           tr_bulmer.lag[end], tr_bulmer.final_abundance, tr_bulmer.V_A[end],
+           tr_bulmer.recovery_debt],
           ["Coupled rapid warming (c=0.26)", m_fast.optimum_speed, critical_speed(m_fast),
-           tr_fast.lag[end], tr_fast.final_abundance, tr_fast.V_A[end],
-           tr_fast.recovery_debt]];
+           critical_speed(m_fast; V_A=tr_fast.V_A[end]), tr_fast.lag[end],
+           tr_fast.final_abundance, tr_fast.V_A[end], tr_fast.recovery_debt]];
          digits=3)
 ```
 
-| Deterministic regime | Speed c | c_crit | Terminal lag | Terminal N | Terminal V_A | Recovery debt |
-|:---|---:|---:|---:|---:|---:|---:|
-| Analytic benchmark (K=Inf, V_A const) | 0.1 | 0.168 | 0.8 | 5.17834067196e8 | 0.5 | 0.0 |
-| Coupled moderate warming (c=0.14) | 0.14 | 0.242 | 0.78 | 129.531 | 0.723 | 0.0 |
-| Coupled + Bulmer + inbreeding (B=1.2) | 0.14 | 0.242 | 7.256 | 0.0 | 0.012 | 6656.455 |
-| Coupled rapid warming (c=0.26) | 0.26 | 0.242 | 11.375 | 0.0 | 0.012 | 6226.502 |
+| Deterministic regime | Speed c | Initial c_crit | Terminal c_crit | Terminal lag | Terminal N | Terminal V_A | Recovery debt |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| Analytic benchmark (K=Inf, V_A const) | 0.1 | 0.134 | 0.134 | 1.0 | 1.4361429833e7 | 0.5 | 0.0 |
+| Coupled moderate warming (c=0.14) | 0.14 | 0.193 | 0.195 | 1.137 | 91.555 | 0.608 | 1077.391 |
+| Coupled + Bulmer + inbreeding (B=1.2) | 0.14 | 0.193 | 0.005 | 7.55 | 0.0 | 0.012 | 6738.771 |
+| Coupled rapid warming (c=0.26) | 0.26 | 0.193 | 0.005 | 13.302 | 0.0 | 0.012 | 6704.291 |
+
+Notice the crucial distinction between the initial analytical threshold
+and the realised coupled dynamics: `critical_speed(model)` evaluates the
+constant-$V_A$, zero-inbreeding formula at initial $V_{A0} = 0.6$,
+giving $c_{\text{crit}} =$ 0.193. Without Bulmer erosion or inbreeding
+load, `c = 0.14` stays safely below that threshold and persists at
+$N \approx$ 91.6. Once Bulmer variance erosion and inbreeding depression
+($B = 1.2$) are active, however, $V_A(t)$ shrinks from `0.6` to 0.012
+(driving the instantaneous critical speed down to 0.005) while
+inbreeding load erodes growth, causing collapse even at `c = 0.14`.
 
 ``` julia
 p1 = plot(tr_slow.t, tr_slow.N; label="Moderate (c=0.14)", color=:forestgreen,
@@ -444,10 +492,17 @@ md_table(["Pluggable resilience endpoint", "Evolving", "Non-evolving counterfact
 
 | Pluggable resilience endpoint | Evolving | Non-evolving counterfactual | Key diagnostic |
 |:---|---:|---:|---:|
-| CriticalSpeedResilience | 0.242 | 0.0 | sustainable = true |
+| CriticalSpeedResilience | 0.193 | 0.0 | sustainable = true |
 | PersistenceResilience (H = 60) | 0.676 | 0.0 | net benefit = 0.676 |
 | EvolutionaryRescueResilience (H = 60) | 0.676 | 0.0 | attributable rescue = 0.676 |
 | RecoveryDebtResilience (normalised) | 0.0 | 0.764 | debt saved = 0.764 |
+
+At `c = 0.18`, the aligned deterministic critical speed is 0.193
+(`sustainable = true`, just above `0.18`), and evolution lifts
+60-generation persistence from 0.0 (non-evolving counterfactual) to
+0.676 — though roughly 32.0% of evolving replicates still go extinct
+from finite-population drift and environmental noise because `c = 0.18`
+lies close to the threshold.
 
 ``` julia
 p_crn = plot(sres.times, sres.mean_abundance; label="Evolving (V_A0 = 0.6)",
@@ -519,18 +574,25 @@ md_table(["Management action (`c = 0.20`, `N_0 = 100`)", "`c_crit`", "`P(persist
 
 | Management action (`c = 0.20`, `N_0 = 100`) | `c_crit` | `P(persist)` | `P(rescue)` | Normalised debt | Action cost |
 |:---|---:|---:|---:|---:|---:|
-| No intervention | 0.242 | 0.05 | 0.05 | 0.463 | 0.0 |
-| Habitat enhancement (`+r_max`, `1.5x K`) | 0.277 | 0.66 | 0.66 | 0.0 | 12.0 |
-| Assisted gene flow (`+V_A`, `-50% F_0`) | 0.356 | 0.19 | 0.19 | 0.318 | 15.0 |
-| Corridor connectivity (`1.8x rho`, `+V_M`) | 0.242 | 0.58 | 0.58 | 0.093 | 10.0 |
+| No intervention | 0.193 | 0.05 | 0.05 | 0.463 | 0.0 |
+| Habitat enhancement (`+r_max`, `1.5x K`) | 0.221 | 0.66 | 0.66 | 0.0 | 12.0 |
+| Assisted gene flow (`+V_A`, `-50% F_0`) | 0.266 | 0.19 | 0.19 | 0.318 | 15.0 |
+| Corridor connectivity (`1.8x rho`, `+V_M`) | 0.193 | 0.58 | 0.58 | 0.093 | 10.0 |
 
-Notice how assisted gene flow immediately raises the deterministic
-critical speed $c_{\text{crit}}$ far above $c = 0.20$ by boosting
-standing $V_{A0}$ and relieving initial inbreeding, while habitat
-enhancement lifts intrinsic growth rate and carrying capacity and
-corridor connectivity slows drift loss of $V_A$; evaluating all
-candidate actions on common persistence and recovery-debt metrics
-directly supports structured conservation decision-making.
+Notice the important trade-off revealed by evaluating every action on
+stochastic persistence rather than initial $c_{\text{crit}}$ alone:
+assisted gene flow produces the highest initial deterministic critical
+speed ($c_{\text{crit}} =$ 0.266) by injecting a one-time pulse of
+$V_{A0}$ and cutting initial inbreeding $F_0$ in half, yet it achieves
+the lowest 60-generation stochastic persistence among the three active
+interventions (0.19, compared with 0.66 for habitat enhancement and 0.58
+for corridor connectivity). Because a single $V_{A0}$ pulse increases
+immediate standing variance load $V_P / (2\omega^2)$ and is subsequently
+eroded by drift in a small population ($K = 250$), sustained demographic
+buffering (higher $r_{\max}$ and $K$ under habitat enhancement) or
+ongoing replenishment of effective size and mutational input (higher
+$\rho$ and $V_M$ under corridor connectivity) outperforms a one-off
+genetic injection over 60 generations.
 
 ## Next steps
 

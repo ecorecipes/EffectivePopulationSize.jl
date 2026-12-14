@@ -2,16 +2,19 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en-GB" xml:lang="en-GB">
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc" />
+  <meta name="generator" content="pandoc 3.10" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Simon Frost" />
   <title>Pluggable effective population size estimators and provenance</title>
   <style>
 
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 
 ul.task-list[class]{list-style: none;}
@@ -154,31 +157,62 @@ audit and sampling-design planning</a></li>
 </nav>
 <h1 id="why-effective-population-size-is-not-a-single-number">Why
 effective population size is not a single number</h1>
-<p>Effective population size
+<p><strong>Question:</strong> If you have genetic samples from a wild
+population, which effective population size
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>e</mi></msub><annotation encoding="application/x-tex">N_e</annotation></semantics></math>)
-is not a unique scalar property of a biological population. Each
-operational definition matches a specific genetic process —
-allele-frequency drift, identity-by-descent accumulation, linkage
-disequilibrium, or ancestral lineage coalescence — to that of an
-idealised Wright–Fisher population (Charlesworth 2009; Wang, Santiago
-&amp; Caballero 2016). These definitions coincide in a constant-size,
-randomly mating, unstructured Wright–Fisher population with discrete
-generations, but diverge whenever abundance fluctuates, sex ratios or
-reproductive outputs are skewed, generations overlap, or historical
-demography differs from contemporary drift.</p>
+should you report, and what does each estimator tell a conservation
+manager?</p>
+<p>In plain terms,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>e</mi></msub><annotation encoding="application/x-tex">N_e</annotation></semantics></math>
+is the size of an idealised population that would lose genetic diversity
+at the same rate as your real population. Because drift, inbreeding,
+linkage, and long-term evolutionary history operate on different
+timescales,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>e</mi></msub><annotation encoding="application/x-tex">N_e</annotation></semantics></math>
+is not a single number (Charlesworth 2009; Wang, Santiago &amp;
+Caballero 2016). All definitions agree in a constant, randomly mating
+Wright–Fisher population, but they diverge whenever population size
+fluctuates, sex ratios or family sizes are skewed, generations overlap,
+or historical demography differs from contemporary drift.</p>
+<p><strong>Key terms used in this tutorial:</strong></p>
+<ul>
+<li><strong>Plan I / Plan II sampling</strong> (Waples 1989): two ways
+of sampling a population over time. In <em>Plan I</em>, individuals are
+sampled non-destructively before reproduction (so sampling noise cancels
+if the whole population is censused); in <em>Plan II</em>, sampling is
+destructive or drawn from an effectively infinite gamete pool before
+reproduction.</li>
+<li><strong>Linkage disequilibrium (LD) and Burrows’ composite
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>r</mi><mn>2</mn></msup><annotation encoding="application/x-tex">r^2</annotation></semantics></math></strong>:
+non-random association of alleles at different unlinked loci created by
+finite breeding size. Burrows’ composite
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mover><mi>r</mi><mo accent="true">̂</mo></mover><mn>2</mn></msup><annotation encoding="application/x-tex">\hat{r}^2</annotation></semantics></math>
+estimates this association from unphased diploid genotypes without
+needing to know gametic phase.</li>
+<li><strong>Identity by descent (IBD) and Genomic Relationship Matrix
+(GRM)</strong>: two gene copies are IBD when inherited from the same
+recent ancestor; a GRM (VanRaden 2008) estimates pairwise relatedness
+and individual inbreeding
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>)
+directly from genome-wide marker genotypes referenced to a base
+population’s allele frequencies.</li>
+<li><strong>Site-frequency spectrum (SFS)</strong>: the distribution of
+allele counts (singletons, doubletons, intermediate-frequency variants)
+across segregating sites in a sample of chromosomes, reflecting
+long-term coalescent history over
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∼</mo><mn>4</mn><msub><mi>N</mi><mi>e</mi></msub></mrow><annotation encoding="application/x-tex">\sim 4 N_e</annotation></semantics></math>
+generations.</li>
+</ul>
 <p><code>EffectivePopulationSize.jl</code> represents each operational
-definition as a distinct subtype of
+definition as a subtype of
 <code>EcologicalInterfaces.AbstractEffectiveSizeDefinition</code> and
-dispatches them through a single verb,
-<code>effective_size(definition, data)</code>. Every call returns a
-provenance-annotated <code>EffectiveSizeEstimate</code> recording the
-operational definition, point value, per-generation variance-retention
-rate, spatial <code>scope</code>, temporal <code>timescale</code>,
-provenance <code>source</code>, <code>ploidy</code>, and edge-case
-<code>notes</code>. This tutorial calibrates the population-genetic
-estimator suite against a neutral Wright–Fisher simulation and contrasts
-contemporary, multi-generation, and historical estimates side by
-side.</p>
+dispatches them through <code>effective_size(definition, data)</code>,
+returning a provenance-annotated <code>EffectiveSizeEstimate</code>
+recording <code>scope</code>, <code>timescale</code>,
+<code>source</code>, <code>ploidy</code>, and <code>notes</code>. Below
+we calibrate each estimator against a neutral Wright–Fisher simulation
+and compare contemporary, multi-generation, and historical estimates
+side by side.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode julia"><code class="sourceCode julia"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">Distributions</span>: Binomial</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">EffectivePopulationSize</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">Plots</span></span>
@@ -440,10 +474,11 @@ jackknife)</td>
 <li>All temporal Plan I/II estimators recover the true Wright–Fisher
 size
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">N = 60</annotation></semantics></math>
-tightly inside their 95% confidence intervals, and the exact
-multi-generation drift inversion slightly tightens the linearisation
-because
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>N</mi><mo stretchy="false" form="postfix">)</mo><msup><mo stretchy="false" form="postfix">)</mo><mi>T</mi></msup><mo>&lt;</mo><mi>T</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>N</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1 - (1 - 1/(2N))^T &lt; T/(2N)</annotation></semantics></math>.</li>
+within their 95% confidence intervals; the exact multi-generation drift
+inversion shifts the point estimate slightly downward relative to the
+linearised formula because
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>N</mi><mo stretchy="false" form="postfix">)</mo><msup><mo stretchy="false" form="postfix">)</mo><mi>T</mi></msup><mo>&lt;</mo><mi>T</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>N</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1 - (1 - 1/(2N))^T &lt; T/(2N)</annotation></semantics></math>
+(while <code>ne_ci</code> uses the same linearised CI bounds).</li>
 <li>Under lifetime <code>:monogamy</code>, expected disequilibrium per
 parent pair is doubled relative to random mating, so specifying the
 wrong mating system roughly doubles the inferred LD effective size.
@@ -527,7 +562,7 @@ our simulated population.</p>
 <span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a>           <span class="st">&quot;</span><span class="sc">$</span>(<span class="fu">round</span>(<span class="fu">mean</span>(<span class="fu">genomic_inbreeding</span>(grm_0)); digits<span class="op">=</span><span class="fl">3</span>))<span class="st"> -&gt; </span><span class="sc">$</span>(<span class="fu">round</span>(<span class="fu">mean</span>(<span class="fu">genomic_inbreeding</span>(grm_end)); digits<span class="op">=</span><span class="fl">3</span>))<span class="st">&quot;</span>,</span>
 <span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a>           <span class="st">&quot;Referenced to founder allele frequencies&quot;</span>],</span>
 <span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a>          [<span class="st">&quot;WF VanRaden GRM N_{e,I}&quot;</span>, est_inb_grm.value,</span>
-<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a>           <span class="st">&quot;Recovers N_true = </span><span class="sc">$</span>N_true<span class="st"> via genomic IBD&quot;</span>]];</span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a>           <span class="st">&quot;Genomic IBD estimate (300 loci, 10 gen; true N = </span><span class="sc">$</span>N_true<span class="st">)&quot;</span>]];</span>
 <span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a>         digits<span class="op">=</span><span class="fl">4</span>)</span></code></pre></div>
 <table>
 <thead>
@@ -563,7 +598,8 @@ frequencies</td>
 <tr>
 <td style="text-align: left;">WF VanRaden GRM N_{e,I}</td>
 <td style="text-align: right;">83.0844</td>
-<td style="text-align: right;">Recovers N_true = 60 via genomic IBD</td>
+<td style="text-align: right;">Genomic IBD estimate (300 loci, 10 gen;
+true N = 60)</td>
 </tr>
 </tbody>
 </table>
