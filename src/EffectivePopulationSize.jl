@@ -34,7 +34,10 @@ Provides:
 - **Coupled eco-evolutionary moving-optimum model & resilience**: continuous-time RK4
   ([`simulate_eco_evo`](@ref)) and finite-``N`` stochastic individual-level birth–death /
   Wright–Fisher ([`simulate_stochastic_rescue`](@ref)) simulators paired with matched
-  Common Random Numbers non-evolving counterfactuals and pluggable
+  Common Random Numbers non-evolving counterfactuals, multi-species shared-pool
+  co-evolution ([`SpeciesEvoSpec`](@ref), [`ResourcePoolSpec`](@ref),
+  [`CommunityEcoEvoModel`](@ref), [`simulate_community_eco_evo`](@ref),
+  [`isolated_critical_speed`](@ref), [`community_critical_speed`](@ref)), and pluggable
   [`evaluate_resilience`](@ref) endpoints (`CriticalSpeedResilience`,
   `PersistenceResilience`, `EvolutionaryRescueResilience`, `RecoveryDebtResilience`).
 - **Weak-dependency ecosystem bridges**: optional extensions for
@@ -105,11 +108,13 @@ export GeneticCovarianceSpec, AdaptivePotentialSummary, lande_response, evolvabi
     g_matrix_orientation, additive_variance_ne, directional_adaptive_ne,
     adaptive_potential_summary
 
-# Coupled eco-evolutionary moving-optimum model
+# Coupled eco-evolutionary moving-optimum model (single- and multi-species shared-pool)
 export LinearOptimum, ZeroSelectionVariance, BulmerSelectionVariance
 export EcoEvoMovingOptimumModel, EcoEvoTrajectory, StochasticRescueResult
 export steady_state_lag, long_term_growth_rate, critical_speed, simulate_eco_evo,
     simulate_stochastic_rescue
+export SpeciesEvoSpec, ResourcePoolSpec, CommunityEcoEvoModel, CommunityEcoEvoTrajectory
+export simulate_community_eco_evo, isolated_critical_speed, community_critical_speed
 
 # Conservation actions & weak-dependency extension entry points
 export HabitatEnhancement, AssistedGeneFlowAction, CorridorConnectivityAction,
@@ -126,6 +131,7 @@ include("popgen.jl")
 include("structured.jl")
 include("adaptive_potential.jl")
 include("eco_evo_model.jl")
+include("community_eco_evo.jl")
 include("interfaces.jl")
 
 end # module EffectivePopulationSize

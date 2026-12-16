@@ -899,6 +899,8 @@ end
             @test !isempty(s)
         end
     end
+
+    include("test_p2_gaps.jl")
 end
 
 include("test_jet.jl")
